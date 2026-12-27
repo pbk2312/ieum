@@ -42,7 +42,12 @@ class MemberApiTest(
 
         mockMvc.get(requireNotNull(response.getHeader("Location"))).andExpect {
             status { isOk() }
-            content { json(response.contentAsString) }
+            jsonPath("$.data.id") { value(JsonPath.read<Number>(response.contentAsString, "$.data.id")) }
+            jsonPath("$.data.nickname") { value("이음") }
+            jsonPath("$.data.profileImage") { value("https://example.com/a.png") }
+            jsonPath("$.data.status") { value("ACTIVE") }
+            jsonPath("$.data.createdAt") { doesNotExist() }
+            jsonPath("$.data.updatedAt") { doesNotExist() }
         }
     }
 
@@ -124,6 +129,7 @@ class MemberApiTest(
             status { isOk() }
             jsonPath("$.data.id") { value(memberId) }
             jsonPath("$.data.nickname") { value("새이름") }
+            jsonPath("$.data.updatedAt") { exists() }
         }
 
         mockMvc.get("/api/members/$memberId").andExpect { jsonPath("$.data.nickname") { value("새이름") } }
@@ -167,6 +173,8 @@ class MemberApiTest(
             jsonPath("$.data.status") { value("WITHDRAWN") }
             jsonPath("$.data.nickname") { value("탈퇴한 회원") }
             jsonPath("$.data.profileImage") { value(null) }
+            jsonPath("$.data.createdAt") { doesNotExist() }
+            jsonPath("$.data.updatedAt") { doesNotExist() }
         }
     }
 

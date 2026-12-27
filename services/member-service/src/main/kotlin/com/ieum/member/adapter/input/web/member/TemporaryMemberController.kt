@@ -33,8 +33,8 @@ class TemporaryMemberController(
     @PostMapping
     fun register(
         @RequestBody request: RegisterMemberRequest,
-    ): ResponseEntity<ApiResponse<MemberResponse>> {
-        val response = MemberResponse.from(registerMemberUseCase.register(request.toCommand()))
+    ): ResponseEntity<ApiResponse<MyMemberResponse>> {
+        val response = MyMemberResponse.from(registerMemberUseCase.register(request.toCommand()))
         return ResponseEntity
             .created(URI.create("/api/members/${response.id}"))
             .body(ApiResponse.success(response))
@@ -45,8 +45,8 @@ class TemporaryMemberController(
     fun changeNickname(
         @RequestHeader(TEMPORARY_MEMBER_ID_HEADER) memberId: Long,
         @RequestBody request: ChangeNicknameRequest,
-    ): ApiResponse<MemberResponse> =
-        ApiResponse.success(MemberResponse.from(changeNicknameUseCase.changeNickname(memberId, request.nickname)))
+    ): ApiResponse<MyMemberResponse> =
+        ApiResponse.success(MyMemberResponse.from(changeNicknameUseCase.changeNickname(memberId, request.nickname)))
 
     @Operation(summary = "회원 탈퇴", description = "헤더의 회원 ID 는 임시 식별 값이며 인증이 아니다.")
     @DeleteMapping("/me")

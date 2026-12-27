@@ -2,15 +2,13 @@ package com.ieum.member.adapter.input.web.member
 
 import com.ieum.member.domain.member.Member
 import com.ieum.member.domain.member.MemberStatus
-import java.time.Instant
 
+/** 인증 없이 공개된다. 탈퇴 회원의 수정 시각은 탈퇴 시각이므로 시각을 넣지 않는다. */
 data class MemberResponse(
     val id: Long,
     val nickname: String,
     val profileImage: String?,
     val status: MemberStatus,
-    val createdAt: Instant,
-    val updatedAt: Instant,
 ) {
     companion object {
         fun from(member: Member): MemberResponse =
@@ -19,8 +17,6 @@ data class MemberResponse(
                 nickname = member.nickname,
                 profileImage = member.profileImage,
                 status = member.status,
-                createdAt = member.createdAt,
-                updatedAt = member.updatedAt,
             )
     }
 }
