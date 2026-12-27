@@ -84,19 +84,24 @@ class Member private constructor(
             updatedAt: Instant,
         ): Member = Member(id, nickname, profileImage, status, createdAt, updatedAt)
 
-        private fun normalizeNickname(nickname: String): String {
+        fun isValidNickname(nickname: String): Boolean {
             val trimmed = nickname.trim()
-            if (
-                trimmed.length > NICKNAME_LENGTH.last ||
-                trimmed.count(::isVisible) < NICKNAME_LENGTH.first ||
-                trimmed.codePoints().anyMatch(::isForbidden)
-            ) {
+            return trimmed.length <= NICKNAME_LENGTH.last &&
+                trimmed.count(::isVisible) >= NICKNAME_LENGTH.first &&
+                trimmed.codePoints().noneMatch(::isForbidden)
+        }
+
+        fun isValidProfileImage(profileImage: String): Boolean =
+            profileImage.length <= MAX_PROFILE_IMAGE_LENGTH && isHttpUrl(profileImage)
+
+        private fun normalizeNickname(nickname: String): String {
+            if (!isValidNickname(nickname)) {
                 throw BusinessException(
                     ErrorCode.INVALID_INPUT,
                     "닉네임은 ${NICKNAME_LENGTH.first}자 이상 ${NICKNAME_LENGTH.last}자 이하여야 하며 제어 문자나 보이지 않는 문자를 쓸 수 없습니다.",
                 )
             }
-            return trimmed
+            return nickname.trim()
         }
 
         private fun isVisible(char: Char): Boolean =
@@ -109,7 +114,7 @@ class Member private constructor(
                 (Character.getType(codePoint) == Character.FORMAT.toInt() && codePoint != ZERO_WIDTH_JOINER.code)
 
         private fun validateProfileImage(profileImage: String) {
-            if (profileImage.length > MAX_PROFILE_IMAGE_LENGTH || !isHttpUrl(profileImage)) {
+            if (!isValidProfileImage(profileImage)) {
                 throw BusinessException(
                     ErrorCode.INVALID_INPUT,
                     "프로필 이미지는 ${MAX_PROFILE_IMAGE_LENGTH}자 이하의 http 또는 https URL 이어야 합니다.",

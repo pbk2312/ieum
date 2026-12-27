@@ -15,6 +15,14 @@ spring:
     # 기본값은 이름이 틀린 SQL 파일과 빠진 마이그레이션 폴더를 무시한다
     validate-migration-naming: true
     fail-on-missing-locations: true
+  # member-service 전용 시작
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 3s
+      # 리다이렉트를 따라가면 Client Secret 과 토큰이 다른 주소로 전달될 수 있다
+      redirects: dont-follow
+  # member-service 전용 끝
 
 server:
   port: 8081
@@ -35,3 +43,21 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+# member-service 전용 시작
+ieum:
+  auth:
+    jwt:
+      issuer: ieum-member-service
+      private-key: ${JWT_PRIVATE_KEY}
+      public-key: ${JWT_PUBLIC_KEY}
+    web:
+      login-redirect-uri: ${LOGIN_REDIRECT_URI}
+      cookie-secure: true
+    naver:
+      client-id: ${NAVER_CLIENT_ID}
+      client-secret: ${NAVER_CLIENT_SECRET}
+      redirect-uri: ${NAVER_REDIRECT_URI}
+      authorize-uri: https://nid.naver.com/oauth2.0/authorize
+      token-uri: https://nid.naver.com/oauth2.0/token
+      profile-uri: https://openapi.naver.com/v1/nid/me
+# member-service 전용 끝

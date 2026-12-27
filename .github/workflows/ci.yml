@@ -57,7 +57,9 @@ jobs:
         with:
           persist-credentials: false
       - name: 예시 환경변수 준비
-        run: cp .env.example .env
+        run: |
+          cp .env.example .env
+          infrastructure/scripts/generate-jwt-keys.sh
       - name: 전체 환경 실행
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Health 확인

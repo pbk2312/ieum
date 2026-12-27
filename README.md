@@ -5,7 +5,7 @@
 > 사람과 장소를 잇다.
 
 여러 사람이 모임을 만들고, 장소를 공유하고, 투표로 방문할 장소와 일정을 정하는 서비스의 백엔드다.
-현재는 회원 생성·조회·닉네임 변경·탈퇴까지 있다. 로그인과 모임 기능은 아직 없다.
+현재는 네이버 로그인과 회원 조회·닉네임 변경·탈퇴까지 있다. 모임 기능은 아직 없다.
 
 ## 서비스
 
@@ -39,14 +39,20 @@ Docker 가 필요하다.
    cp .env.example .env
    ```
 
-2. `.env` 의 비밀번호를 바꾼다.
-3. 전체 환경을 실행한다.
+2. `.env` 의 비밀번호를 바꾼다. 네이버 로그인을 쓰려면 `NAVER_CLIENT_ID` 와 `NAVER_CLIENT_SECRET` 도 바꾼다.
+3. JWT 서명 키를 만든다. 스크립트가 `.env` 의 빈 값을 채운다.
+
+   ```bash
+   infrastructure/scripts/generate-jwt-keys.sh
+   ```
+
+4. 전체 환경을 실행한다.
 
    ```bash
    docker compose up -d --build
    ```
 
-4. 상태를 확인한다. 네 컨테이너가 모두 `healthy` 여야 한다.
+5. 상태를 확인한다. 네 컨테이너가 모두 `healthy` 여야 한다.
 
    ```bash
    docker compose ps
@@ -64,6 +70,8 @@ Docker 가 필요하다.
 
 - **`address already in use`**: 다른 프로그램이 포트를 쓰고 있다. `.env` 의 `MYSQL_PORT`, `REDIS_PORT` 등을 바꾼다. 컨테이너 간 통신에는 영향이 없다.
 - **DB 계정이나 비밀번호를 바꿨는데 접속이 안 된다**: MySQL 초기화 스크립트는 볼륨이 비어 있을 때만 실행된다. `docker compose down -v` 로 볼륨을 지우고 다시 실행한다. 이 명령은 로컬 DB 데이터를 모두 삭제한다.
+
+- **`.env 에 설정해야 합니다`, `generate-jwt-keys.sh 를 실행해야 합니다`**: 이전에 만든 `.env` 에 새 환경변수가 없다. `.env.example` 에서 빠진 항목을 복사하고 실행 순서 3번을 다시 한다.
 
 ### 서비스 하나만 로컬에서 실행
 
@@ -92,7 +100,7 @@ GitHub Actions 가 `main`, `dev` 로 향하는 PR 과 두 브랜치의 푸시를
 | 검사 | 내용 |
 |---|---|
 | `build` | 서비스별 컴파일, ktlint, ArchUnit, 통합 테스트 |
-| `compose` | `.env.example` 로 전체 환경을 띄우고 Health API 호출 |
+| `compose` | `.env.example` 과 새로 만든 JWT 키로 전체 환경을 띄우고 Health API 호출 |
 | `ci-result` | 위 검사가 모두 성공했는지 확인 |
 
 ## 구조
@@ -103,7 +111,9 @@ ieum/
 ├── services/
 │   ├── member-service/
 │   └── planning-service/
-├── infrastructure/docker/mysql/init/   # 서비스별 DB 와 계정 생성
+├── infrastructure/
+│   ├── docker/mysql/init/              # 서비스별 DB 와 계정 생성
+│   └── scripts/                        # JWT 키 생성
 ├── .claude/                            # IEUM 리뷰·점검 스킬과 에이전트
 ├── docs/                               # 계획 문서, adr/
 ├── docker-compose.yml
@@ -134,29 +144,56 @@ com.ieum.<service>
 - Domain 은 Spring 과 JPA 에 의존해서는 안 된다. JPA Entity 는 `adapter/output/persistence` 에 두고 도메인 모델과 매핑해야 한다.
 - 서비스는 다른 서비스의 Entity, Repository, 데이터베이스를 직접 사용해서는 안 된다. DB 계정 권한도 서비스별로 분리돼 있다.
 - 다른 서비스의 데이터는 ID 로만 참조하고, `port/output` 뒤의 HTTP 어댑터로 조회해야 한다. 메시징을 도입할 때는 같은 포트에 새 어댑터를 추가할 수 있다.
-- 비즈니스 API 와 모든 오류 응답은 `ApiResponse` 형식을 써야 한다. Health API 는 예외다.
+- 비즈니스 API 와 모든 오류 응답은 `ApiResponse` 형식을 써야 한다. Health API 와 허용하지 않은 Origin 의 CORS 거부(403, 평문)는 예외다.
 - 공통 모듈은 두지 않는다. 응답과 예외 클래스의 중복은 서비스의 독립 배포를 위해 허용한다.
 
 ```json
 { "success": false, "data": null, "error": { "code": "NOT_FOUND", "message": "요청한 경로를 찾을 수 없습니다." } }
 ```
 
+## 로그인
+
+| API | 설명 |
+|---|---|
+| `GET /api/auth/oauth2/naver` | 네이버 인증 페이지로 이동한다 |
+| `GET /api/auth/oauth2/naver/callback` | 네이버가 호출한다. 로그인을 처리하고 프론트엔드로 이동한다 |
+| `POST /api/auth/refresh` | Access Token 을 응답 본문으로 준다. Refresh Token 쿠키도 새 값으로 바꾼다 |
+| `POST /api/auth/logout` | 이 로그인의 Refresh Token 을 폐기한다 |
+
+프론트엔드는 다음 순서로 연동한다.
+
+1. 로그인 버튼을 누르면 브라우저를 `/api/auth/oauth2/naver` 로 이동시킨다. `fetch` 로 호출하지 않는다.
+2. 로그인이 끝나면 브라우저가 `LOGIN_REDIRECT_URI` 로 돌아온다. 실패하면 `?error=` 에 `cancelled`, `invalid_state`, `login_failed` 중 하나가 붙는다.
+3. `POST /api/auth/refresh` 를 `credentials: "include"` 로 호출해 `accessToken` 을 받는다.
+4. API 를 호출할 때 `Authorization: Bearer <accessToken>` 헤더를 보낸다. Access Token 은 메모리에만 둔다.
+5. 401 을 받거나 15분이 지나면 3번을 다시 한다.
+
+- 재발급 요청은 반드시 한 번에 하나만 보내야 한다. 여러 탭도 포함한다. 같은 Refresh Token 이 두 번 오면 탈취로 보고 로그인을 해제한다.
+- 프론트엔드와 API 는 같은 사이트여야 한다. 예: `ieum.com` 과 `api.ieum.com`. 다른 사이트면 브라우저가 쿠키를 보내지 않는다.
+- 다시 로그인해도 이음의 닉네임과 프로필 이미지는 네이버 값으로 바뀌지 않는다.
+
+설계 이유는 [ADR 0007](docs/adr/0007-naver-login-and-jwt.md) 에 있다.
+
+### 네이버 애플리케이션 설정
+
+1. [네이버 개발자센터](https://developers.naver.com/apps) 에서 애플리케이션을 등록하고 네이버 로그인을 추가한다.
+2. 제공 정보에서 별명과 프로필 사진을 선택한다. 이메일은 쓰지 않는다.
+3. Callback URL 에 `.env` 의 `NAVER_REDIRECT_URI` 와 같은 값을 등록한다.
+4. Client ID 와 Client Secret 을 `.env` 에 넣는다. 이 값은 절대 커밋해서는 안 된다.
+5. member-service 를 다시 시작하고 브라우저에서 http://localhost:8081/api/auth/oauth2/naver 를 연다.
+
 ## 회원 API
 
-| API | 설명 | 제공 프로필 |
-|---|---|---|
-| `POST /api/members` | 회원과 OAuth 계정을 함께 생성한다 | `local`, `test` |
-| `GET /api/members/{memberId}` | 회원을 조회한다 | 전체 |
-| `PATCH /api/members/me` | 닉네임을 바꾼다 | `local`, `test` |
-| `DELETE /api/members/me` | 탈퇴한다 | `local`, `test` |
-
-`/me` API 는 `X-Temporary-Member-Id` 헤더로 회원을 식별한다. **이 헤더는 인증이 아니다.** 이유는 [ADR 0005](docs/adr/0005-temporary-member-identification.md) 에 있다.
+| API | 설명 | 인증 | 제공 프로필 |
+|---|---|---|---|
+| `GET /api/members/{memberId}` | 회원을 조회한다 | 없음 | 전체 |
+| `PATCH /api/members/me` | 닉네임을 바꾼다 | Access Token | 전체 |
+| `DELETE /api/members/me` | 탈퇴하고 모든 기기의 Refresh Token 을 폐기한다 | Access Token | 전체 |
+| `POST /api/members` | OAuth 계정을 확인하지 않고 회원을 만든다 | 없음 | `local`, `test` |
 
 ```bash
-curl -X POST http://localhost:8081/api/members -H 'Content-Type: application/json' \
-  -d '{"nickname":"이음","provider":"NAVER","providerUserId":"sample-1"}'
 curl -X PATCH http://localhost:8081/api/members/me -H 'Content-Type: application/json' \
-  -H 'X-Temporary-Member-Id: 1' -d '{"nickname":"새이름"}'
+  -H "Authorization: Bearer $ACCESS_TOKEN" -d '{"nickname":"새이름"}'
 ```
 
 - 닉네임은 2~20자이고 중복을 허용한다. 제어 문자와 보이지 않는 문자는 쓸 수 없다.
@@ -188,6 +225,7 @@ curl -X PATCH http://localhost:8081/api/members/me -H 'Content-Type: application
 
 ## 다음 단계
 
-- 네이버 로그인과 JWT 인증, 서비스 간 인증 방식
+- 서비스 간 인증 방식, planning-service 의 Access Token 검증
+- 만료된 Refresh Token 정리, 로그인 API 요청 제한
 - 모임, 장소, 코스, 일정, 투표 도메인 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식

@@ -1,5 +1,6 @@
 package com.ieum.member.adapter.input.web.member
 
+import com.ieum.member.application.port.output.TokenProvider
 import com.ieum.member.support.IntegrationTest
 import com.jayway.jsonpath.JsonPath
 import org.assertj.core.api.Assertions.assertThat
@@ -23,6 +24,7 @@ import java.util.concurrent.Executors
 class MemberApiTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val jdbcTemplate: JdbcTemplate,
+    @Autowired private val tokenProvider: TokenProvider,
 ) {
     @Test
     fun `회원을 생성하면 201 과 조회 경로를 반환한다`() {
@@ -144,13 +146,21 @@ class MemberApiTest(
     }
 
     @Test
-    fun `임시 회원 식별 헤더가 없으면 400 이다`() {
+    fun `Access Token 이 없거나 잘못되면 공통 형식의 401 이다`() {
         mockMvc
             .patch("/api/members/me") {
+                header("X-Temporary-Member-Id", registerMember())
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"nickname":"새이름"}"""
-            }.andExpect { status { isBadRequest() } }
-        mockMvc.delete("/api/members/me").andExpect { status { isBadRequest() } }
+            }.andExpect {
+                status { isUnauthorized() }
+                jsonPath("$.success") { value(false) }
+                jsonPath("$.error.code") { value("UNAUTHORIZED") }
+            }
+        mockMvc.delete("/api/members/me") { header("Authorization", "Bearer invalid") }.andExpect {
+            status { isUnauthorized() }
+            jsonPath("$.error.code") { value("UNAUTHORIZED") }
+        }
     }
 
     @Test
@@ -228,13 +238,15 @@ class MemberApiTest(
         nickname: String,
     ): ResultActionsDsl =
         mockMvc.patch("/api/members/me") {
-            header("X-Temporary-Member-Id", memberId)
+            header("Authorization", bearer(memberId))
             contentType = MediaType.APPLICATION_JSON
             content = """{"nickname":"$nickname"}"""
         }
 
     private fun withdraw(memberId: Long): ResultActionsDsl =
-        mockMvc.delete("/api/members/me") { header("X-Temporary-Member-Id", memberId) }
+        mockMvc.delete("/api/members/me") { header("Authorization", bearer(memberId)) }
+
+    private fun bearer(memberId: Long): String = "Bearer ${tokenProvider.issueAccessToken(memberId).value}"
 
     private fun newProviderUserId(): String = UUID.randomUUID().toString()
 }

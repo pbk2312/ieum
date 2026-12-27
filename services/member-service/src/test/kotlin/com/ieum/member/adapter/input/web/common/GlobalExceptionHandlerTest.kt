@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @WebMvcTest(GlobalExceptionHandlerTest.StubController::class)
 @Import(GlobalExceptionHandlerTest.StubController::class)
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(addFilters = false) // member-service 전용
 class GlobalExceptionHandlerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {

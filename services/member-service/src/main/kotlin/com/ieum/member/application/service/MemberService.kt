@@ -7,6 +7,7 @@ import com.ieum.member.application.port.input.RegisterMemberUseCase
 import com.ieum.member.application.port.input.WithdrawMemberUseCase
 import com.ieum.member.application.port.output.MemberOAuthAccountRepository
 import com.ieum.member.application.port.output.MemberRepository
+import com.ieum.member.application.port.output.RefreshTokenRepository
 import com.ieum.member.domain.exception.BusinessException
 import com.ieum.member.domain.exception.ErrorCode
 import com.ieum.member.domain.member.DuplicateOAuthAccountException
@@ -23,6 +24,7 @@ import java.time.temporal.ChronoUnit
 class MemberService(
     private val memberRepository: MemberRepository,
     private val oauthAccountRepository: MemberOAuthAccountRepository,
+    private val refreshTokenRepository: RefreshTokenRepository,
     private val clock: Clock,
 ) : RegisterMemberUseCase,
     GetMemberUseCase,
@@ -63,7 +65,10 @@ class MemberService(
     @Transactional
     override fun withdraw(memberId: Long) {
         val member = findMember(memberId)
-        member.withdraw(now())
+        val now = now()
+        member.withdraw(now)
+        // 재발급과 같은 순서(토큰, 회원)로 잠가야 교착 상태가 생기지 않는다
+        refreshTokenRepository.revokeAllByMemberId(memberId, now)
         memberRepository.save(member)
         oauthAccountRepository.deleteAllByMemberId(memberId)
     }
