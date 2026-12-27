@@ -1,5 +1,7 @@
 # IEUM (이음)
 
+[![CI](https://github.com/pbk2312/ieum/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pbk2312/ieum/actions/workflows/ci.yml)
+
 > 사람과 장소를 잇다.
 
 여러 사람이 모임을 만들고, 장소를 공유하고, 투표로 방문할 장소와 일정을 정하는 서비스의 백엔드다.
@@ -22,6 +24,7 @@
 | springdoc-openapi | 3.1.1 |
 | MySQL / Redis | 8.4.13 / 8.2.13 |
 | 테스트 | JUnit 6 (Jupiter), Testcontainers 2.0.5, ArchUnit 1.5.1 |
+| 린트 | ktlint 2.0.0 |
 
 Spring Boot 4.1 은 JUnit 6 을 관리한다. 테스트는 JUnit 5 와 같은 `org.junit.jupiter` API 로 작성한다.
 
@@ -79,10 +82,23 @@ cd services/member-service   # 또는 services/planning-service
 ./gradlew build
 ```
 
+`build` 는 ktlint 검사도 실행한다. 형식 오류는 `./gradlew ktlintFormat` 으로 고친다.
+
+### CI
+
+GitHub Actions 가 `main`, `dev` 로 향하는 PR 과 두 브랜치의 푸시를 검사한다.
+
+| 검사 | 내용 |
+|---|---|
+| `build` | 서비스별 컴파일, ktlint, ArchUnit, 통합 테스트 |
+| `compose` | `.env.example` 로 전체 환경을 띄우고 Health API 호출 |
+| `ci-result` | 위 검사가 모두 성공했는지 확인 |
+
 ## 구조
 
 ```
 ieum/
+├── .github/                            # CI, Dependabot, PR·이슈 템플릿
 ├── services/
 │   ├── member-service/
 │   └── planning-service/
@@ -129,4 +145,3 @@ com.ieum.<service>
 - 회원 가입과 인증, 서비스 간 인증 방식
 - 모임, 장소, 코스, 일정, 투표 도메인 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식
-- CI 에서 서비스별 빌드

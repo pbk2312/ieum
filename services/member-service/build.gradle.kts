@@ -11,6 +11,7 @@ version = "0.0.1-SNAPSHOT"
 
 val springdocVersion = "3.1.1"
 val archunitVersion = "1.5.1"
+val ktlintVersion = "2.0.0"
 
 kotlin {
     jvmToolchain(21)
@@ -30,6 +31,8 @@ repositories {
     mavenCentral()
 }
 
+val ktlint by configurations.creating
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -46,6 +49,13 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-mysql")
     testImplementation("com.tngtech.archunit:archunit:$archunitVersion")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    // 의존성을 포함한 jar 를 써야 Spring BOM 이 ktlint 의 Kotlin 버전을 낮추지 않는다
+    ktlint("io.github.ktlint.core:ktlint-cli:$ktlintVersion") {
+        attributes {
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED))
+        }
+    }
 }
 
 tasks.bootJar {
@@ -54,4 +64,26 @@ tasks.bootJar {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+val ktlintPatterns = listOf("src/**/*.kt", "*.kts")
+
+val ktlintCheck by tasks.registering(JavaExec::class) {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Kotlin 코드 형식을 검사한다"
+    classpath = ktlint
+    mainClass = "io.github.ktlint.core.Main"
+    args(ktlintPatterns)
+}
+
+tasks.register<JavaExec>("ktlintFormat") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Kotlin 코드 형식을 고친다"
+    classpath = ktlint
+    mainClass = "io.github.ktlint.core.Main"
+    args(listOf("-F") + ktlintPatterns)
+}
+
+tasks.check {
+    dependsOn(ktlintCheck)
 }
