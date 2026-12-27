@@ -24,6 +24,8 @@ bash .claude/skills/ieum-check/check.sh
 
 서비스마다 달라야 하는 값이 새로 생기면 `check.sh` 의 `as_planning` 에 추가한다. 검사를 끄지 않는다.
 
+member-service 에만 필요한 설정은 `member-service 전용 시작` 과 `member-service 전용 끝` 주석으로 감싼다. 주석을 끼울 수 없는 한 줄은 줄 끝에 `// member-service 전용` 을 붙인다. 두 서비스에 모두 필요한 변경에는 쓰지 않는다.
+
 ## 2. 판단 검사
 
 대상은 `git diff <기준 브랜치>...HEAD` 와 커밋하지 않은 변경이다. 기준 브랜치는 1단계와 같고 기본값은 `origin/dev` 다.

@@ -20,9 +20,20 @@ fail() { echo "위반: $*"; failed=1; }
 member=services/member-service
 planning=services/planning-service
 
+# 전용 블록의 시작과 끝이 번갈아 나오지 않으면 뒤의 내용이 모두 비교에서 빠진다
+has_paired_markers() {
+    awk '
+        /member-service 전용 시작/ { if (open) bad = 1; open = 1 }
+        /member-service 전용 끝/ { if (!open) bad = 1; open = 0 }
+        END { exit (bad || open) }
+    ' "$1"
+}
+
 # 1. 두 서비스의 공통 파일. 서비스마다 달라야 하는 값은 먼저 같게 맞춘다
 as_planning() {
-    sed -e 's/member-service/planning-service/g' -e 's/com\.ieum\.member/com.ieum.planning/g' \
+    sed -e '/member-service 전용 시작/,/member-service 전용 끝/d' \
+        -e '/\/\/ member-service 전용$/d' \
+        -e 's/member-service/planning-service/g' -e 's/com\.ieum\.member/com.ieum.planning/g' \
         -e 's/MemberService/PlanningService/g' -e 's/Member Service/Planning Service/g' \
         -e 's/MEMBER_DB_/PLANNING_DB_/g' -e 's/ieum_member/ieum_planning/g' -e 's/8081/8082/g' \
         -e 's/회원, 인증, 사용자 정보/모임, 장소, 코스, 일정, 투표/g' "$1"
@@ -61,6 +72,8 @@ while IFS= read -r file; do
     other=$(printf '%s' "$file" | sed 's#com/ieum/member/#com/ieum/planning/#')
     if [ ! -f "$planning/$other" ]; then
         fail "planning-service 에 없는 공통 파일: $other"
+    elif ! has_paired_markers "$member/$file"; then
+        fail "member-service 전용 블록의 시작과 끝이 맞지 않음: $file"
     elif ! diff -q <(as_planning "$member/$file") "$planning/$other" >/dev/null; then
         fail "두 서비스의 내용이 다름: $file"
     fi
