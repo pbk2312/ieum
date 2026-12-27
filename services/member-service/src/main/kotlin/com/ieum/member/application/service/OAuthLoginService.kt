@@ -45,6 +45,7 @@ class OAuthLoginService(
         return authTokenService.startSession(findOrRegister(profile))
     }
 
+    // 남이 보낸 콜백 링크로 그 사람의 계정에 로그인되지 않도록 이 브라우저가 시작한 로그인인지 확인한다 (ADR 0007)
     private fun verifiedState(command: OAuthLoginCommand): String {
         val expected = command.expectedState
         val actual = command.state

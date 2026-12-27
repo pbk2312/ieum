@@ -60,6 +60,7 @@ class SecurityConfig {
                 authorize(HttpMethod.GET, "/v3/api-docs/**", permitAll)
                 authorize(HttpMethod.GET, "/swagger-ui.html", permitAll)
                 authorize(HttpMethod.GET, "/swagger-ui/**", permitAll)
+                // 서비스 간 인증 방식을 정하기 전까지 회원 조회는 공개한다 (ADR 0007)
                 authorize(HttpMethod.GET, "/api/members/{memberId}", permitAll)
                 // 컨트롤러가 local, test 프로필에서만 등록된다
                 authorize(HttpMethod.POST, "/api/members", permitAll)

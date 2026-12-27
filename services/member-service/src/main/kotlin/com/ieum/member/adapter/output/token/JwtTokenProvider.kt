@@ -34,6 +34,7 @@ class JwtTokenProvider(
     }
 
     private companion object {
+        // 발급한 Access Token 은 취소할 수 없어 수명을 짧게 둔다 (ADR 0007)
         val VALIDITY: Duration = Duration.ofMinutes(15)
     }
 }

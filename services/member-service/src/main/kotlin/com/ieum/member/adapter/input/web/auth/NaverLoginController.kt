@@ -49,6 +49,7 @@ class NaverLoginController(
     ): ResponseEntity<Void> =
         try {
             val token = oauthLoginUseCase.login(OAuthLoginCommand(expectedState, state, code, error))
+            // URL 은 기록에 남으므로 Access Token 은 리다이렉트에 싣지 않고 재발급 응답으로만 준다 (ADR 0007)
             redirect(
                 properties.loginRedirectUri,
                 cookies.expiredState(),
