@@ -1,0 +1,6 @@
+# 실제 접속 정보는 Testcontainers 의 @ServiceConnection 이 대신한다
+spring:
+  datasource:
+    url: jdbc:mysql://overridden-by-testcontainers/test
+    username: test
+    password: test

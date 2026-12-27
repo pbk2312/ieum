@@ -1,0 +1,7 @@
+# 같은 이름의 환경변수가 있으면 환경변수가 우선한다
+DB_HOST: localhost
+DB_PORT: ${MYSQL_PORT:3306}
+
+logging:
+  level:
+    org.hibernate.SQL: debug
