@@ -11,6 +11,10 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+  flyway:
+    # 기본값은 이름이 틀린 SQL 파일과 빠진 마이그레이션 폴더를 무시한다
+    validate-migration-naming: true
+    fail-on-missing-locations: true
 
 server:
   port: 8082

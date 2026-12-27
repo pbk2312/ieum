@@ -23,6 +23,7 @@
 | Gradle (Kotlin DSL) | 8.14.5 |
 | springdoc-openapi | 3.1.1 |
 | MySQL / Redis | 8.4.13 / 8.2.13 |
+| 스키마 관리 | Flyway 12.4.0 |
 | 테스트 | JUnit 6 (Jupiter), Testcontainers 2.0.5, ArchUnit 1.5.1 |
 | 린트 | ktlint 2.0.0 |
 
@@ -139,9 +140,18 @@ com.ieum.<service>
 { "success": false, "data": null, "error": { "code": "NOT_FOUND", "message": "요청한 경로를 찾을 수 없습니다." } }
 ```
 
+## 데이터베이스 마이그레이션
+
+서비스는 기동할 때 `src/main/resources/db/migration` 의 SQL 을 Flyway 로 자기 DB 에 적용한다. JPA 는 Entity 와 스키마가 같은지만 검사하고, 다르면 기동이 실패한다.
+
+- 파일 이름은 `V<번호>__<설명>.sql` 이어야 한다. 예: `V1__create_member.sql`
+- 번호는 서비스마다 1부터 시작해 1씩 늘려야 한다.
+- 머지된 파일은 절대 수정하거나 삭제해서는 안 된다. 고칠 내용은 새 번호의 파일로 추가해야 한다.
+- 다른 서비스의 DB 를 참조하는 SQL 은 절대 작성해서는 안 된다.
+- Entity 를 추가하거나 바꾸는 PR 은 마이그레이션을 함께 포함해야 한다.
+
 ## 다음 단계
 
-- Flyway 로 스키마 관리: JPA 는 `validate` 만 하므로 첫 Entity 를 추가하기 전에 필요하다
 - 회원 가입과 인증, 서비스 간 인증 방식
 - 모임, 장소, 코스, 일정, 투표 도메인 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식
