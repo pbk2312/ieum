@@ -48,6 +48,12 @@ services:
       DB_PORT: 3306
       MEMBER_DB_USERNAME: ${MEMBER_DB_USERNAME}
       MEMBER_DB_PASSWORD: ${MEMBER_DB_PASSWORD}
+      NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:?.env 에 설정해야 합니다}
+      NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:?.env 에 설정해야 합니다}
+      NAVER_REDIRECT_URI: ${NAVER_REDIRECT_URI:?.env 에 설정해야 합니다}
+      LOGIN_REDIRECT_URI: ${LOGIN_REDIRECT_URI:?.env 에 설정해야 합니다}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?generate-jwt-keys.sh 를 실행해야 합니다}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?generate-jwt-keys.sh 를 실행해야 합니다}
     ports:
       - "127.0.0.1:${MEMBER_SERVICE_PORT:-8081}:8081"
     networks:

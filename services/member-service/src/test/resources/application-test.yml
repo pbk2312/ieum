@@ -4,3 +4,10 @@ spring:
     url: jdbc:mysql://overridden-by-testcontainers/test
     username: test
     password: test
+# member-service 전용 시작
+# JWT 키는 TestJwtKeyConfig 가 실행할 때마다 만든다
+NAVER_CLIENT_ID: test-client-id
+NAVER_CLIENT_SECRET: test-client-secret
+NAVER_REDIRECT_URI: http://localhost:8081/api/auth/oauth2/naver/callback
+LOGIN_REDIRECT_URI: https://ieum.example.com/login/callback
+# member-service 전용 끝

@@ -5,3 +5,10 @@ DB_PORT: ${MYSQL_PORT:3306}
 logging:
   level:
     org.hibernate.SQL: debug
+# member-service 전용 시작
+# 일부 브라우저는 http://localhost 에서 Secure 쿠키를 저장하지 않는다
+ieum:
+  auth:
+    web:
+      cookie-secure: false
+# member-service 전용 끝
