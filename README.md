@@ -5,7 +5,7 @@
 > 사람과 장소를 잇다.
 
 여러 사람이 모임을 만들고, 장소를 공유하고, 투표로 방문할 장소와 일정을 정하는 서비스의 백엔드다.
-현재는 개발 기반만 있다. 비즈니스 기능은 아직 없다.
+현재는 회원 생성·조회·닉네임 변경·탈퇴까지 있다. 로그인과 모임 기능은 아직 없다.
 
 ## 서비스
 
@@ -141,6 +141,28 @@ com.ieum.<service>
 { "success": false, "data": null, "error": { "code": "NOT_FOUND", "message": "요청한 경로를 찾을 수 없습니다." } }
 ```
 
+## 회원 API
+
+| API | 설명 | 제공 프로필 |
+|---|---|---|
+| `POST /api/members` | 회원과 OAuth 계정을 함께 생성한다 | `local`, `test` |
+| `GET /api/members/{memberId}` | 회원을 조회한다 | 전체 |
+| `PATCH /api/members/me` | 닉네임을 바꾼다 | `local`, `test` |
+| `DELETE /api/members/me` | 탈퇴한다 | `local`, `test` |
+
+`/me` API 는 `X-Temporary-Member-Id` 헤더로 회원을 식별한다. **이 헤더는 인증이 아니다.** 이유는 [ADR 0005](docs/adr/0005-temporary-member-identification.md) 에 있다.
+
+```bash
+curl -X POST http://localhost:8081/api/members -H 'Content-Type: application/json' \
+  -d '{"nickname":"이음","provider":"NAVER","providerUserId":"sample-1"}'
+curl -X PATCH http://localhost:8081/api/members/me -H 'Content-Type: application/json' \
+  -H 'X-Temporary-Member-Id: 1' -d '{"nickname":"새이름"}'
+```
+
+- 닉네임은 2~20자이고 중복을 허용한다.
+- 탈퇴하면 회원 ID 는 남기고 닉네임과 프로필 이미지를 비식별화한다. OAuth 연결은 삭제한다.
+- 탈퇴한 뒤 같은 OAuth 계정으로 가입하면 새 회원 ID 를 받는다. 이전 기록과 이어지지 않는다.
+
 ## 데이터베이스 마이그레이션
 
 서비스는 기동할 때 `src/main/resources/db/migration` 의 SQL 을 Flyway 로 자기 DB 에 적용한다. JPA 는 Entity 와 스키마가 같은지만 검사하고, 다르면 기동이 실패한다.
@@ -166,6 +188,6 @@ com.ieum.<service>
 
 ## 다음 단계
 
-- 회원 가입과 인증, 서비스 간 인증 방식
+- 네이버 로그인과 JWT 인증, 서비스 간 인증 방식
 - 모임, 장소, 코스, 일정, 투표 도메인 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식
