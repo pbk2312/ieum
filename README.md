@@ -104,7 +104,8 @@ ieum/
 │   ├── member-service/
 │   └── planning-service/
 ├── infrastructure/docker/mysql/init/   # 서비스별 DB 와 계정 생성
-├── docs/
+├── .claude/                            # IEUM 리뷰·점검 스킬과 에이전트
+├── docs/                               # 계획 문서, adr/
 ├── docker-compose.yml
 └── .env.example
 ```
@@ -149,6 +150,19 @@ com.ieum.<service>
 - 머지된 파일은 절대 수정하거나 삭제해서는 안 된다. 고칠 내용은 새 번호의 파일로 추가해야 한다.
 - 다른 서비스의 DB 를 참조하는 SQL 은 절대 작성해서는 안 된다.
 - Entity 를 추가하거나 바꾸는 PR 은 마이그레이션을 함께 포함해야 한다.
+
+## 결정 기록
+
+구조와 정책의 이유는 [`docs/adr/`](docs/adr/README.md) 에 있다. ADR 이 필요한 변경인지는 같은 문서의 "언제 쓰는가"로 판정한다.
+
+## Claude Code 스킬
+
+| 명령 | 하는 일 |
+|---|---|
+| `/ieum-check` | 공통 코드 동기화, 마이그레이션, 서비스 경계를 점검한다 |
+| `/ieum-review` | 현재 브랜치나 PR 을 리뷰해 `docs/review-*.md` 를 만든다. `gh`, `jq`, `python3` 가 필요하다 |
+
+스킬과 스크립트는 저장소의 코드를 실행한다. 신뢰하지 않는 PR 브랜치를 체크아웃한 상태에서 실행해서는 안 된다.
 
 ## 다음 단계
 
