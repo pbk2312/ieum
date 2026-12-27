@@ -1,0 +1,22 @@
+# 시크릿
+.env
+.env.*
+!.env.example
+
+# 빌드
+.gradle/
+build/
+!**/src/**/build/
+.kotlin/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+
+# 작업 산출물
+_workspace/
