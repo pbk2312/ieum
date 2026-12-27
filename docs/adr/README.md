@@ -14,6 +14,7 @@
 | [0006](0006-member-withdrawal-policy.md) | 탈퇴 회원의 ID 보존과 비식별화 | 채택 |
 | [0007](0007-naver-login-and-jwt.md) | 네이버 로그인과 자체 JWT 인증 | 채택 |
 | [0008](0008-react-vite-frontend.md) | React 와 Vite 로 프론트엔드 구성 | 채택 |
+| [0009](0009-planning-access-token-verification.md) | planning-service 의 Access Token 직접 검증 | 채택 |
 
 ## 언제 쓰는가
 

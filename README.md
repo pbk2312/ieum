@@ -190,6 +190,15 @@ com.ieum.<service>
 
 설계 이유는 [ADR 0007](docs/adr/0007-naver-login-and-jwt.md) 에 있다.
 
+### planning-service 의 인증
+
+planning-service 는 같은 Access Token 을 `JWT_PUBLIC_KEY` 로 직접 검증한다. Health, Actuator, Swagger 를 뺀 모든 경로가 Access Token 을 요구한다. 토큰이 없거나 틀리면 401 을 반환한다.
+
+- planning-service 에 `JWT_PRIVATE_KEY` 를 절대 전달해서는 안 된다.
+- JWT 키를 바꾸면 두 서비스를 함께 다시 시작해야 한다.
+
+설계 이유는 [ADR 0009](docs/adr/0009-planning-access-token-verification.md) 에 있다.
+
 ### 네이버 애플리케이션 설정
 
 1. [네이버 개발자센터](https://developers.naver.com/apps) 에서 애플리케이션을 등록하고 네이버 로그인을 추가한다.
@@ -241,7 +250,7 @@ curl -X PATCH http://localhost:8081/api/members/me -H 'Content-Type: application
 
 ## 다음 단계
 
-- 서비스 간 인증 방식, planning-service 의 Access Token 검증
+- 서비스 간 인증 방식
 - 만료된 Refresh Token 정리, 로그인 API 요청 제한
 - 모임, 장소, 코스, 일정, 투표 도메인 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식
