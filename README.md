@@ -4,8 +4,8 @@
 
 > 사람과 장소를 잇다.
 
-여러 사람이 모임을 만들고, 장소를 공유하고, 투표로 방문할 장소와 일정을 정하는 서비스의 백엔드다.
-현재는 네이버 로그인과 회원 조회·닉네임 변경·탈퇴까지 있다. 모임 기능은 아직 없다.
+여러 사람이 모임을 만들고, 갈 장소와 코스를 직접 올리거나 AI 추천을 참고하고, 투표로 장소와 일정을 정하는 서비스다. 백엔드는 `services/`, 프론트엔드는 `frontend/` 에 있다.
+현재는 네이버 로그인과 회원 조회·닉네임 변경·탈퇴까지 있다. 모임, 투표, AI 추천 기능은 아직 없다.
 
 ## 서비스
 
@@ -73,6 +73,20 @@ Docker 가 필요하다.
 
 - **`.env 에 설정해야 합니다`, `generate-jwt-keys.sh 를 실행해야 합니다`**: 이전에 만든 `.env` 에 새 환경변수가 없다. `.env.example` 에서 빠진 항목을 복사하고 실행 순서 3번을 다시 한다.
 
+### 프론트엔드 실행
+
+Node.js 24.5 이상이 필요하다. 전체 환경을 실행한 뒤 진행한다.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+브라우저에서 http://localhost:3000 을 연다. 백엔드는 `LOGIN_REDIRECT_URI` 의 Origin 만 허용하므로 포트 3000 을 바꾸지 않는다. API 주소를 바꾸려면 `.env.example` 을 `.env.local` 로 복사해 고친다.
+
+화면을 고치기 전에 [`frontend/DESIGN.md`](frontend/DESIGN.md) 의 색, 글꼴, 간격 규칙을 확인한다. 제품 사실은 [`frontend/PRODUCT.md`](frontend/PRODUCT.md) 에 있다.
+
 ### 서비스 하나만 로컬에서 실행
 
 ```bash
@@ -101,6 +115,7 @@ GitHub Actions 가 `main`, `dev` 로 향하는 PR 과 두 브랜치의 푸시를
 |---|---|
 | `build` | 서비스별 컴파일, ktlint, ArchUnit, 통합 테스트 |
 | `compose` | `.env.example` 과 새로 만든 JWT 키로 전체 환경을 띄우고 Health API 호출 |
+| `web` | 프론트엔드의 린트, 테스트, 빌드 |
 | `ci-result` | 위 검사가 모두 성공했는지 확인 |
 
 ## 구조
@@ -108,6 +123,7 @@ GitHub Actions 가 `main`, `dev` 로 향하는 PR 과 두 브랜치의 푸시를
 ```
 ieum/
 ├── .github/                            # CI, Dependabot, PR·이슈 템플릿
+├── frontend/                           # React 초기 페이지, 로그인, 내 정보
 ├── services/
 │   ├── member-service/
 │   └── planning-service/
