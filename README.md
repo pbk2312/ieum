@@ -159,9 +159,9 @@ curl -X PATCH http://localhost:8081/api/members/me -H 'Content-Type: application
   -H 'X-Temporary-Member-Id: 1' -d '{"nickname":"새이름"}'
 ```
 
-- 닉네임은 2~20자이고 중복을 허용한다.
+- 닉네임은 2~20자이고 중복을 허용한다. 제어 문자와 보이지 않는 문자는 쓸 수 없다.
 - 탈퇴하면 회원 ID 는 남기고 닉네임과 프로필 이미지를 비식별화한다. OAuth 연결은 삭제한다.
-- 탈퇴한 뒤 같은 OAuth 계정으로 가입하면 새 회원 ID 를 받는다. 이전 기록과 이어지지 않는다.
+- 탈퇴한 뒤 같은 OAuth 계정으로 가입하면 새 회원 ID 를 받는다. 이전 기록과 이어지지 않는다. 이유는 [ADR 0006](docs/adr/0006-member-withdrawal-policy.md) 에 있다.
 
 ## 데이터베이스 마이그레이션
 

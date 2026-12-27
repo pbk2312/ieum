@@ -11,6 +11,7 @@
 | [0003](0003-no-common-module.md) | 공통 모듈을 두지 않고 중복 허용 | 채택 |
 | [0004](0004-flyway-schema-management.md) | Flyway 로 서비스별 스키마 관리 | 채택 |
 | [0005](0005-temporary-member-identification.md) | 인증 도입 전 임시 회원 식별 | 채택 |
+| [0006](0006-member-withdrawal-policy.md) | 탈퇴 회원의 ID 보존과 비식별화 | 채택 |
 
 ## 언제 쓰는가
 
