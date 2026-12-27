@@ -39,6 +39,31 @@ class MemberTest {
         assertInvalidInput { create(nickname = nickname) }
     }
 
+    @ParameterizedTest
+    @ValueSource(
+        ints = [
+            0x00AD, 0x034F, 0x115F, 0x1160, 0x200B, 0x202E, 0x2060, 0x2066, 0x2800, 0x3164, 0xFEFF, 0xFFA0, 0xE0041,
+        ],
+    )
+    fun `보이지 않는 문자가 있는 닉네임은 거부한다`(codePoint: Int) {
+        val invisible = Character.toString(codePoint)
+
+        assertInvalidInput { create(nickname = invisible.repeat(2)) }
+        assertInvalidInput { create(nickname = "이${invisible}음") }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["\u200D\u200D", "가\u200D", "가 \u200D", "\uFE0F\uFE0F", "가\uFE0F"])
+    fun `이모지 결합 문자는 닉네임 길이로 세지 않는다`(nickname: String) {
+        assertInvalidInput { create(nickname = nickname) }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["이 음", "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", "이음\u2764\uFE0F"])
+    fun `가운데 공백과 이모지는 닉네임에 쓸 수 있다`(nickname: String) {
+        assertThat(create(nickname = nickname).nickname).isEqualTo(nickname)
+    }
+
     @Test
     fun `프로필 이미지는 없어도 된다`() {
         assertThat(create(profileImage = null).profileImage).isNull()
