@@ -1,3 +1,132 @@
 # IEUM (이음)
 
-사람과 장소를 잇다.
+> 사람과 장소를 잇다.
+
+여러 사람이 모임을 만들고, 장소를 공유하고, 투표로 방문할 장소와 일정을 정하는 서비스의 백엔드다.
+현재는 개발 기반만 있다. 비즈니스 기능은 아직 없다.
+
+## 서비스
+
+| 서비스 | 책임 | 포트 | 데이터베이스 |
+|---|---|---|---|
+| member-service | 회원, 인증, 사용자 정보 | 8081 | `ieum_member` |
+| planning-service | 모임과 참여자, 장소, 코스, 일정, 투표 | 8082 | `ieum_planning` |
+
+## 기술 스택
+
+| 항목 | 버전 |
+|---|---|
+| Java / Kotlin | 21 LTS / 2.3.21 |
+| Spring Boot | 4.1.4 |
+| Gradle (Kotlin DSL) | 8.14.5 |
+| springdoc-openapi | 3.1.1 |
+| MySQL / Redis | 8.4.13 / 8.2.13 |
+| 테스트 | JUnit 6 (Jupiter), Testcontainers 2.0.5, ArchUnit 1.5.1 |
+
+Spring Boot 4.1 은 JUnit 6 을 관리한다. 테스트는 JUnit 5 와 같은 `org.junit.jupiter` API 로 작성한다.
+
+## 실행
+
+Docker 가 필요하다.
+
+1. 환경변수 파일을 만든다.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. `.env` 의 비밀번호를 바꾼다.
+3. 전체 환경을 실행한다.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+4. 상태를 확인한다. 네 컨테이너가 모두 `healthy` 여야 한다.
+
+   ```bash
+   docker compose ps
+   ```
+
+| | member-service | planning-service |
+|---|---|---|
+| Health API | http://localhost:8081/api/v1/health | http://localhost:8082/api/v1/health |
+| Actuator | http://localhost:8081/actuator/health | http://localhost:8082/actuator/health |
+| Swagger UI | http://localhost:8081/swagger-ui.html | http://localhost:8082/swagger-ui.html |
+
+`/api/v1/health` 는 프로세스 응답만 확인한다. `/actuator/health` 는 DB 연결까지 확인한다.
+
+### 문제 해결
+
+- **`address already in use`**: 다른 프로그램이 포트를 쓰고 있다. `.env` 의 `MYSQL_PORT`, `REDIS_PORT` 등을 바꾼다. 컨테이너 간 통신에는 영향이 없다.
+- **DB 계정이나 비밀번호를 바꿨는데 접속이 안 된다**: MySQL 초기화 스크립트는 볼륨이 비어 있을 때만 실행된다. `docker compose down -v` 로 볼륨을 지우고 다시 실행한다. 이 명령은 로컬 DB 데이터를 모두 삭제한다.
+
+### 서비스 하나만 로컬에서 실행
+
+```bash
+docker compose up -d mysql
+set -a; source .env; set +a
+cd services/member-service
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
+```
+
+## 빌드와 테스트
+
+서비스마다 독립된 Gradle 프로젝트다. 테스트는 MySQL 컨테이너를 띄우므로 Docker 가 켜져 있어야 한다.
+
+```bash
+cd services/member-service   # 또는 services/planning-service
+./gradlew build
+```
+
+## 구조
+
+```
+ieum/
+├── services/
+│   ├── member-service/
+│   └── planning-service/
+├── infrastructure/docker/mysql/init/   # 서비스별 DB 와 계정 생성
+├── docs/
+├── docker-compose.yml
+└── .env.example
+```
+
+서비스 내부는 헥사고날 아키텍처를 따른다.
+
+```
+com.ieum.<service>
+├── domain/                  # 도메인 모델, 도메인 서비스, 비즈니스 예외
+├── application/
+│   ├── port/input/          # 유스케이스 인터페이스
+│   ├── port/output/         # 저장소, 외부 시스템 인터페이스
+│   └── service/             # 유스케이스 구현, 트랜잭션 경계
+├── adapter/
+│   ├── input/web/           # Controller, 요청·응답 DTO, 예외 변환
+│   └── output/
+│       ├── persistence/     # JPA Entity, Repository 구현
+│       └── external/        # 다른 서비스와 외부 API 호출
+└── config/
+```
+
+의존 방향은 `adapter → application → domain` 이다. `ArchitectureTest` 가 빌드할 때마다 검사한다.
+
+## 설계 규칙
+
+- Domain 은 Spring 과 JPA 에 의존해서는 안 된다. JPA Entity 는 `adapter/output/persistence` 에 두고 도메인 모델과 매핑해야 한다.
+- 서비스는 다른 서비스의 Entity, Repository, 데이터베이스를 직접 사용해서는 안 된다. DB 계정 권한도 서비스별로 분리돼 있다.
+- 다른 서비스의 데이터는 ID 로만 참조하고, `port/output` 뒤의 HTTP 어댑터로 조회해야 한다. 메시징을 도입할 때는 같은 포트에 새 어댑터를 추가할 수 있다.
+- 비즈니스 API 와 모든 오류 응답은 `ApiResponse` 형식을 써야 한다. Health API 는 예외다.
+- 공통 모듈은 두지 않는다. 응답과 예외 클래스의 중복은 서비스의 독립 배포를 위해 허용한다.
+
+```json
+{ "success": false, "data": null, "error": { "code": "NOT_FOUND", "message": "요청한 경로를 찾을 수 없습니다." } }
+```
+
+## 다음 단계
+
+- Flyway 로 스키마 관리: JPA 는 `validate` 만 하므로 첫 Entity 를 추가하기 전에 필요하다
+- 회원 가입과 인증, 서비스 간 인증 방식
+- 모임, 장소, 코스, 일정, 투표 도메인 구현
+- 운영 프로필: Swagger UI 비활성화, 로그 형식
+- CI 에서 서비스별 빌드
