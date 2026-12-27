@@ -63,7 +63,7 @@ class NaverOAuthClient(
                     .retrieve()
                     .body<NaverTokenResponse>()
             }
-        if (response?.error != null) throw failure("네이버가 토큰 발급을 거부했습니다.")
+        response?.error?.let { throw failure("네이버가 토큰 발급을 거부했습니다. ${OAuthLoginException.errorCode(it)}") }
         return response?.accessToken?.takeIf(String::isNotBlank) ?: throw failure("네이버 토큰 응답이 비어 있습니다.")
     }
 

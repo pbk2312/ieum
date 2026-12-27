@@ -10,6 +10,7 @@ import com.ieum.member.application.port.output.TokenProvider
 import com.ieum.member.domain.auth.InvalidRefreshTokenException
 import com.ieum.member.domain.auth.RefreshToken
 import com.ieum.member.domain.member.MemberStatus
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -25,6 +26,8 @@ class AuthTokenService(
     private val clock: Clock,
 ) : RefreshTokenUseCase,
     LogoutUseCase {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     @Transactional
     fun startSession(memberId: Long): IssuedRefreshToken =
         issueRefreshToken(memberId, familyId = UUID.randomUUID().toString(), now())
@@ -35,6 +38,11 @@ class AuthTokenService(
         val token = find(refreshToken) ?: throw InvalidRefreshTokenException()
         val now = now()
         if (token.isUsed) {
+            log.warn(
+                "사용한 Refresh Token 이 다시 와 로그인을 폐기합니다. memberId={} familyId={}",
+                token.memberId,
+                token.familyId,
+            )
             refreshTokenRepository.revokeFamily(token.familyId, now)
             throw InvalidRefreshTokenException()
         }

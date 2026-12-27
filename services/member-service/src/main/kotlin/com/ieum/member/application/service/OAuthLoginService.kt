@@ -34,7 +34,11 @@ class OAuthLoginService(
         if (command.error == ACCESS_DENIED) {
             throw OAuthLoginException(Reason.CANCELLED, "사용자가 로그인을 취소했습니다.")
         }
-        if (command.error != null || command.code.isNullOrBlank()) {
+        if (command.error != null) {
+            val code = OAuthLoginException.errorCode(command.error)
+            throw OAuthLoginException(Reason.FAILED, "네이버가 콜백으로 오류를 보냈습니다. $code")
+        }
+        if (command.code.isNullOrBlank()) {
             throw OAuthLoginException(Reason.FAILED, "콜백에 인가 코드가 없습니다.")
         }
         val profile = oauthClient.fetchUserProfile(command.code, state)

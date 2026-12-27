@@ -144,7 +144,7 @@ com.ieum.<service>
 - Domain 은 Spring 과 JPA 에 의존해서는 안 된다. JPA Entity 는 `adapter/output/persistence` 에 두고 도메인 모델과 매핑해야 한다.
 - 서비스는 다른 서비스의 Entity, Repository, 데이터베이스를 직접 사용해서는 안 된다. DB 계정 권한도 서비스별로 분리돼 있다.
 - 다른 서비스의 데이터는 ID 로만 참조하고, `port/output` 뒤의 HTTP 어댑터로 조회해야 한다. 메시징을 도입할 때는 같은 포트에 새 어댑터를 추가할 수 있다.
-- 비즈니스 API 와 모든 오류 응답은 `ApiResponse` 형식을 써야 한다. Health API 는 예외다.
+- 비즈니스 API 와 모든 오류 응답은 `ApiResponse` 형식을 써야 한다. Health API 와 허용하지 않은 Origin 의 CORS 거부(403, 평문)는 예외다.
 - 공통 모듈은 두지 않는다. 응답과 예외 클래스의 중복은 서비스의 독립 배포를 위해 허용한다.
 
 ```json

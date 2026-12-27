@@ -130,6 +130,19 @@ class OAuthLoginServiceTest {
     }
 
     @Test
+    fun `네이버가 보낸 오류 코드를 로그용 메시지에 남긴다`() {
+        assertThat(failureMessage(command(code = null, error = "server_error"))).contains("error=server_error")
+        assertThat(failureMessage(command(code = null))).contains("인가 코드가 없습니다")
+    }
+
+    @Test
+    fun `오류 코드는 길이와 문자를 제한해 남긴다`() {
+        val message = failureMessage(command(code = null, error = "a\r\nb " + "c".repeat(100)))
+
+        assertThat(message).contains("error=a??b?").doesNotContain("\r", "\n", "c".repeat(41))
+    }
+
+    @Test
     fun `네이버 호출이 실패하면 회원과 토큰을 만들지 않는다`() {
         client.profile = null
 
@@ -161,6 +174,9 @@ class OAuthLoginServiceTest {
     ) {
         assertThat(assertThrows<OAuthLoginException> { service.login(command) }.reason).isEqualTo(reason)
     }
+
+    private fun failureMessage(command: OAuthLoginCommand): String =
+        assertThrows<OAuthLoginException> { service.login(command) }.message
 
     private class StubOAuthClient : OAuthClient {
         var profile: OAuthUserProfile? = profile()

@@ -6,6 +6,7 @@ import com.ieum.member.application.port.input.RefreshTokenUseCase
 import com.ieum.member.domain.auth.InvalidRefreshTokenException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -31,7 +32,7 @@ class AuthTokenController(
     fun refresh(
         @CookieValue(AuthCookies.REFRESH_TOKEN, required = false) refreshToken: String?,
     ): ResponseEntity<ApiResponse<AccessTokenResponse>> {
-        val tokens = refreshTokenUseCase.refresh(refreshToken)
+        val tokens = retryOnLockFailure { refreshTokenUseCase.refresh(refreshToken) }
         val cookie = cookies.refreshToken(tokens.refreshToken.value, tokens.refreshToken.validity)
         return ResponseEntity
             .ok()
@@ -44,7 +45,7 @@ class AuthTokenController(
     fun logout(
         @CookieValue(AuthCookies.REFRESH_TOKEN, required = false) refreshToken: String?,
     ): ResponseEntity<Void> {
-        logoutUseCase.logout(refreshToken)
+        retryOnLockFailure { logoutUseCase.logout(refreshToken) }
         return ResponseEntity
             .noContent()
             .header(HttpHeaders.SET_COOKIE, cookies.expiredRefreshToken().toString())
@@ -57,4 +58,12 @@ class AuthTokenController(
             .status(HttpStatus.UNAUTHORIZED)
             .header(HttpHeaders.SET_COOKIE, cookies.expiredRefreshToken().toString())
             .body(ApiResponse.failure(HttpStatus.UNAUTHORIZED.name, exception.message))
+
+    // 같은 로그인의 폐기 요청이 겹치면 MySQL 이 교착으로 한쪽을 롤백하므로 새 트랜잭션에서 한 번 더 실행한다
+    private fun <T> retryOnLockFailure(action: () -> T): T =
+        try {
+            action()
+        } catch (_: PessimisticLockingFailureException) {
+            action()
+        }
 }

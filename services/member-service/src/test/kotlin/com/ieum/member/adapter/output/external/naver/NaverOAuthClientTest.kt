@@ -101,6 +101,15 @@ class NaverOAuthClientTest {
         assertFails()
     }
 
+    @Test
+    fun `토큰 발급을 거부하면 네이버의 오류 코드를 남긴다`() {
+        server.expect(requestTo(TOKEN_URI)).andRespond(json("""{"error":"invalid_request"}"""))
+
+        val exception = assertThrows<OAuthLoginException> { client.fetchUserProfile(CODE, "state") }
+
+        assertThat(exception.message).contains("error=invalid_request")
+    }
+
     @ParameterizedTest
     @ValueSource(ints = [302, 400, 401, 500, 503])
     fun `토큰 API 가 200 이 아니면 실패한다`(status: Int) {

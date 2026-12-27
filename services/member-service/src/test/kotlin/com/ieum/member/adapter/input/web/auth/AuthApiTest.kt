@@ -30,6 +30,7 @@ import java.net.URI
 import java.util.UUID
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 @IntegrationTest
 @Import(AuthApiTest.FakeNaver::class)
@@ -130,6 +131,29 @@ class AuthApiTest(
         val statuses = concurrently { refresh(token).andReturn().response.status }
 
         assertThat(statuses).containsExactlyInAnyOrder(200, 401)
+    }
+
+    @Test
+    fun `이전 토큰의 재사용과 로그아웃이 겹쳐도 서버 오류가 나지 않는다`() {
+        repeat(30) {
+            val old = login()
+            val current = refresh(old).refreshCookie()
+            val requests =
+                listOf(
+                    { refresh(old).andReturn().response.status },
+                    {
+                        mockMvc
+                            .post(LOGOUT) { cookie(current) }
+                            .andReturn()
+                            .response.status
+                    },
+                )
+            val next = AtomicInteger()
+
+            val statuses = concurrently { requests[next.getAndIncrement()]() }
+
+            assertThat(statuses).containsExactlyInAnyOrder(401, 204)
+        }
     }
 
     @Test

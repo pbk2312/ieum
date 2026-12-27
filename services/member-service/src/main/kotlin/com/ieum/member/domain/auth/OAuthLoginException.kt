@@ -10,4 +10,12 @@ class OAuthLoginException(
         INVALID_STATE,
         FAILED,
     }
+
+    companion object {
+        private const val MAX_CODE_LENGTH = 40
+        private val UNSAFE = Regex("[^A-Za-z0-9_-]")
+
+        /** 제공자나 요청자가 보낸 오류 코드는 로그 줄을 위조할 수 없게 다듬어 남긴다. */
+        fun errorCode(value: String): String = "error=" + value.take(MAX_CODE_LENGTH).replace(UNSAFE, "?")
+    }
 }

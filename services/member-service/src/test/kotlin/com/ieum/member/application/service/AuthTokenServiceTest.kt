@@ -8,12 +8,16 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+@ExtendWith(OutputCaptureExtension::class)
 class AuthTokenServiceTest {
     private val clock = MutableClock(Instant.parse("2026-12-27T00:00:00Z"))
     private val tokens = FakeRefreshTokenRepository()
@@ -56,6 +60,18 @@ class AuthTokenServiceTest {
 
         assertInvalid(current.value)
         assertDoesNotThrow { service.refresh(otherDevice.value) }
+    }
+
+    @Test
+    fun `재사용을 감지하면 회원과 로그인 ID 만 경고로 남긴다`(output: CapturedOutput) {
+        val stolen = service.startSession(memberId)
+        service.refresh(stolen.value)
+
+        assertInvalid(stolen.value)
+
+        val familyId = tokens.all.first().familyId
+        assertThat(output.all).contains("WARN", "memberId=$memberId", "familyId=$familyId")
+        assertThat(output.all).doesNotContain(stolen.value, tokens.all.first().tokenHash)
     }
 
     @Test
