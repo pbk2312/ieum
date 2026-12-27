@@ -49,6 +49,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
   compose:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -79,7 +99,7 @@ jobs:
   # 브랜치 보호의 필수 검사 이름이므로 바꾸면 ruleset 도 함께 바꿔야 한다
   ci-result:
     if: always()
-    needs: [build, compose]
+    needs: [build, compose, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -87,6 +107,7 @@ jobs:
         env:
           BUILD_RESULT: ${{ needs.build.result }}
           COMPOSE_RESULT: ${{ needs.compose.result }}
+          WEB_RESULT: ${{ needs.web.result }}
         run: |
-          echo "build=${BUILD_RESULT} compose=${COMPOSE_RESULT}"
-          [ "${BUILD_RESULT}" = success ] && [ "${COMPOSE_RESULT}" = success ]
+          echo "build=${BUILD_RESULT} compose=${COMPOSE_RESULT} web=${WEB_RESULT}"
+          [ "${BUILD_RESULT}" = success ] && [ "${COMPOSE_RESULT}" = success ] && [ "${WEB_RESULT}" = success ]
