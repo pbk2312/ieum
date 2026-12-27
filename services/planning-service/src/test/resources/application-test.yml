@@ -4,3 +4,7 @@ spring:
     url: jdbc:mysql://overridden-by-testcontainers/test
     username: test
     password: test
+# planning-service 전용 시작
+# JWT 공개키는 TestJwtKeyConfig 가 실행할 때마다 만든다
+LOGIN_REDIRECT_URI: https://ieum.example.com/login/callback
+# planning-service 전용 끝

@@ -72,8 +72,11 @@ services:
       DB_PORT: 3306
       PLANNING_DB_USERNAME: ${PLANNING_DB_USERNAME}
       PLANNING_DB_PASSWORD: ${PLANNING_DB_PASSWORD}
+      LOGIN_REDIRECT_URI: ${LOGIN_REDIRECT_URI:?.env 에 설정해야 합니다}
+      # 개인키는 토큰을 발급하는 member-service 에만 넘긴다
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?generate-jwt-keys.sh 를 실행해야 합니다}
     ports:
-      - "${PLANNING_SERVICE_PORT:-8082}:8082"
+      - "127.0.0.1:${PLANNING_SERVICE_PORT:-8082}:8082"
     networks:
       - ieum-network
     depends_on:

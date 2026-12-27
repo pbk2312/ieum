@@ -2,13 +2,14 @@ package com.ieum.member.adapter.input.web
 
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 
 @WebMvcTest(HealthController::class)
-@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(addFilters = false) // member-service 전용
+@AutoConfigureMockMvc(addFilters = false)
 class HealthControllerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
