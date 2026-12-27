@@ -25,6 +25,17 @@ updates:
       gradle:
         patterns: ["*"]
 
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore:"
+    groups:
+      npm:
+        patterns: ["*"]
+
   - package-ecosystem: docker
     directories:
       - /services/member-service

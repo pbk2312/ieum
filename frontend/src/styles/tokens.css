@@ -1,0 +1,29 @@
+:root {
+  --text: #2b2420;
+  --muted: #6b5d54;
+  --ground: #fff;
+  --soft: #f6f6f5;
+  --line: #dededc;
+  --accent: #c2491d;
+  --accent-deep: #a03a14;
+  --error: #b3261e;
+  --naver: #03c75a;
+
+  --font: 'Pretendard Variable', system-ui, sans-serif;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 40px;
+  --s7: 64px;
+  --s8: 104px;
+  --gutter: clamp(20px, 4.5vw, 72px);
+  --page: 1440px;
+
+  --radius-photo: 16px;
+  --radius: 10px;
+  --float: 0 8px 28px rgb(0 0 0 / 0.14);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
