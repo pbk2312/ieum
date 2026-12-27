@@ -1,0 +1,43 @@
+# MySQL 이미지는 docker-compose.yml 과 테스트 코드의 버전을 함께 바꿔야 하므로 자동 업데이트하지 않는다
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore:"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directories:
+      - /services/member-service
+      - /services/planning-service
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore:"
+    groups:
+      gradle:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories:
+      - /services/member-service
+      - /services/planning-service
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore:"
+    groups:
+      docker:
+        patterns: ["*"]
+    ignore:
+      # Java 21 LTS 를 유지한다
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
