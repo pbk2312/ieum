@@ -116,6 +116,8 @@ release_lock_unless_keep() {
 }
 trap release_lock_unless_keep EXIT
 
+gh_archive_previous_run "$WS"
+
 # ── diff / 파일 목록 / 커밋 ──────────────────────────────────────────────────
 git diff        "$RANGE" > "$WS/review-diff.patch"
 git diff --stat "$RANGE" > "$WS/review-stat.txt"

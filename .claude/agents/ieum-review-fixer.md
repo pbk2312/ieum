@@ -59,6 +59,10 @@ PR 모드면 보통 `_workspace/pr-{number}`, 로컬 모드면 `_workspace/local
 3. **작업 트리가 깨끗하다** (`git status --porcelain` 이 비어 있다).
    커밋 안 된 변경이 섞여 있으면 수정과 기존 작업을 구분할 수 없다
 
+   **2라운드 예외:** 오케스트레이터가 "다음 라운드 지시"를 줬으면 1라운드 수정이 남아 있는 것이 정상이다.
+   `git status --porcelain` 의 모든 경로가 `$WS/fix-report.md` 의 수정 파일이면 통과한다.
+   목록에 없는 경로가 있으면 중단한다. 2라운드 `fix-report.md` 에는 1라운드 수정 파일도 남긴다.
+
 로컬 모드(`MODE=local`)면 1·2 는 건너뛰고 3만 확인한다.
 
 ### `$WS/tree` 는 읽기 전용이다

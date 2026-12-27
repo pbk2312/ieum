@@ -57,6 +57,9 @@ which tools are available"*). 즉 프론트매터가 `gh` 호출을 막아주지
 
 ---
 
+수집 스크립트(`pr-context.sh`, `branch-context.sh`)는 이전 실행의 단계 산출물을 `$WS/previous/` 로 옮긴다.
+중단한 리뷰를 이어서 할 때는 수집을 다시 실행하지 않는다.
+
 ## 1단계 — 모드 판별과 수집
 
 인자에서 PR URL, `#123`, `123` 을 찾는다.

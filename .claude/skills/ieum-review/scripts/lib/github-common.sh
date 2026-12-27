@@ -32,6 +32,20 @@ gh_exclude_artifacts() {
   done
 }
 
+# 이전 실행의 단계 산출물이 남아 있으면 새 finding id 가 옛 판정과 섞인다. 지우지 않고 옮긴다
+gh_archive_previous_run() {
+  local ws="$1" dest="" f
+  for f in codemap.md findings-raw.json findings.json verify-log.md verify-findings-note.md \
+           fix-report.md verify-report.md post-plan.json post-plan.md post-report.md; do
+    [ -e "$ws/$f" ] || continue
+    if [ -z "$dest" ]; then
+      dest="$ws/previous/$(date +%Y%m%d-%H%M%S)-$$"
+      mkdir -p "$dest"
+    fi
+    mv "$ws/$f" "$dest/"
+  done
+}
+
 _gh_norm_remote() {  # git@host:o/r.git, ssh://git@host/o/r.git, https://host/o/r.git → host/o/r
   printf '%s' "$1" | sed -E \
     -e 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##' -e 's#^[^@/]*@##' \

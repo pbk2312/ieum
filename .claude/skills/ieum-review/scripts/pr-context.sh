@@ -97,6 +97,8 @@ release_lock_unless_keep() {
 }
 trap release_lock_unless_keep EXIT
 
+gh_archive_previous_run "$WS"
+
 # origin 이 PR 저장소와 같은지. 다르면 엉뚱한 코드를 리뷰하게 된다.
 ORIGIN_URL=$(git remote get-url origin 2>/dev/null || true)
 [ -n "$ORIGIN_URL" ] || { err "origin 리모트가 없습니다."; exit 2; }
