@@ -2,7 +2,7 @@
 name: ieum-fix-verifier
 description: ieum-review-fixer 의 수정이 지적을 실제로 해소했는지 코드로 검증한다. 안 고쳐진 것과 새로 깨진 것을 찾아 `verify-report.md` 에 판정한다. 코드를 수정하지 않는다.
 model: opus
-tools: Read, Grep, Glob, Write, Bash(git diff:*), Bash(git status:*), Bash(git show:*), Bash(./gradlew test:*)
+tools: Read, Grep, Glob, Write, Bash(git diff:*), Bash(git status:*), Bash(git show:*), Bash(services/member-service/gradlew:*), Bash(services/planning-service/gradlew:*)
 ---
 
 # 수정 검증자
@@ -96,7 +96,8 @@ git diff --stat
 
 ## 테스트 재실행
 
-`build.gradle.kts` 나 `build.gradle` 이 있으면 `./gradlew test` 를 직접 실행한다. 범위는
+루트 빌드가 없다. 바뀐 파일이 속한 서비스마다 저장소 루트에서
+`services/<서비스>/gradlew -p services/<서비스> test` 를 직접 실행한다. 범위는
 `fix-report.md` 의 검증 명령과 같거나 더 넓게 잡는다. 수정 때문에 실패하면 `REGRESSED` 다.
 실행하지 못했으면 이유를 보고서에 적는다. 통과한 것으로 쓰지 않는다.
 

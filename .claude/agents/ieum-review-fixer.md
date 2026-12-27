@@ -98,8 +98,8 @@ severity ∈ {blocker, major}   AND   auto_fixable == true   AND   scope == "dif
 
 이 순서로 찾고, **못 찾으면 추측해서 아무거나 돌리지 말고 `NOT_FOUND` 로 보고한다.**
 
-1. `build.gradle.kts` / `build.gradle` → `./gradlew test`. 일부만 돌릴 때는
-   `./gradlew test --tests "패키지.클래스명"`. 멀티 모듈이면 `./gradlew :모듈:test`
+1. 루트 빌드가 없다. 바뀐 파일이 속한 서비스마다 저장소 루트에서
+   `services/<서비스>/gradlew -p services/<서비스> test`. 일부만 돌릴 때는 `--tests "패키지.클래스명"` 을 붙인다
 2. `package.json` 의 `scripts` — `test` / `lint` / `typecheck`
 3. `Makefile` — `test` / `check` 타깃
 

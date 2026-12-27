@@ -32,9 +32,13 @@ shared_files() {
     local root="$1" name="$2"
     (cd "$root" && {
         printf '%s\n' build.gradle.kts Dockerfile src/main/resources/application.yml \
-            src/main/resources/application-local.yml src/test/resources/application-test.yml
+            src/main/resources/application-local.yml src/test/resources/application-test.yml \
+            "src/main/kotlin/com/ieum/$name/config/OpenApiConfig.kt" \
+            "src/test/kotlin/com/ieum/$name/ApplicationConfigTest.kt" \
+            "src/test/kotlin/com/ieum/$name/FlywayMigrationTest.kt"
         for dir in "src/main/kotlin/com/ieum/$name/adapter/input/web" \
             "src/main/kotlin/com/ieum/$name/domain/exception" \
+            "src/test/kotlin/com/ieum/$name/adapter/input/web" \
             "src/test/kotlin/com/ieum/$name/support" \
             "src/test/kotlin/com/ieum/$name/architecture"; do
             [ -d "$dir" ] && find "$dir" -name '*.kt'
@@ -77,9 +81,12 @@ done
 
 # 3. 마이그레이션 번호는 1부터 연속이어야 한다
 for service in "$member" "$planning"; do
+    for file in $(find "$service/src/main/resources/db/migration" -name 'V*.sql' 2>/dev/null); do
+        [[ ${file##*/} =~ ^V[0-9]+__.+\.sql$ ]] || fail "마이그레이션 이름은 V<정수>__<설명>.sql 이어야 함: $file"
+    done
     expected=1
     for version in $(find "$service/src/main/resources/db/migration" -name 'V*__*.sql' 2>/dev/null |
-        sed -E 's#.*/V([0-9]+)__.*#\1#' | sort -n); do
+        sed -nE 's#.*/V([0-9]+)__[^/]*$#\1#p' | sort -n); do
         if [ "$version" -ne "$expected" ]; then
             fail "$service 마이그레이션 번호가 ${expected} 이어야 하는데 ${version} 임"
             break

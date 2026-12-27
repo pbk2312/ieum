@@ -22,7 +22,7 @@ paths:
 - 엔티티를 API 응답으로 내보내지 않는다. 응답 DTO 로 바꾼다
 - 같은 클래스 안에서 호출한 `@Transactional`, `@Async`, `@Cacheable` 메서드는 프록시를 거치지 않아 동작하지 않는다
 - 조회 서비스는 `@Transactional(readOnly = true)` 를 쓴다. 트랜잭션 안에서 외부 API 를 호출하지 않는다
-- 로그는 로거로 남긴다. `println` 은 훅이 막는다
+- 로그는 로거로 남긴다. `println` 을 쓰지 않는다
 
 ## JPA
 - 엔티티에 `data class` 를 쓰지 않는다. `equals`/`hashCode`/`toString` 이 지연 로딩 연관을 건드린다

@@ -26,7 +26,7 @@ bash .claude/skills/ieum-check/check.sh
 
 ## 2. 판단 검사
 
-대상은 `git diff origin/dev...HEAD` 와 커밋하지 않은 변경이다.
+대상은 `git diff <기준 브랜치>...HEAD` 와 커밋하지 않은 변경이다. 기준 브랜치는 1단계와 같고 기본값은 `origin/dev` 다.
 
 - **마이그레이션 동반**: `adapter/output/persistence` 의 Entity 를 추가하거나 바꿨으면 같은 서비스에 새 `db/migration/V<번호>__<설명>.sql` 이 있어야 한다. 컬럼, 타입, null 허용, 유니크 제약이 일치하는지 확인한다.
 - **공통 응답**: 비즈니스 API 는 `ApiResponse` 를 반환해야 한다. Health API 는 예외다. 컨트롤러나 필터가 오류 본문을 직접 만들지 않는다.
