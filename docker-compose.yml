@@ -1,0 +1,82 @@
+name: ieum
+
+services:
+  mysql:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env 에 설정해야 합니다}
+      MEMBER_DB_USERNAME: ${MEMBER_DB_USERNAME:?.env 에 설정해야 합니다}
+      MEMBER_DB_PASSWORD: ${MEMBER_DB_PASSWORD:?.env 에 설정해야 합니다}
+      PLANNING_DB_USERNAME: ${PLANNING_DB_USERNAME:?.env 에 설정해야 합니다}
+      PLANNING_DB_PASSWORD: ${PLANNING_DB_PASSWORD:?.env 에 설정해야 합니다}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infrastructure/docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - ieum-network
+    healthcheck:
+      # 초기화용 임시 서버는 TCP 를 열지 않으므로 127.0.0.1 로 확인해야 초기화 완료를 구분할 수 있다
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: redis:8.2.13-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    networks:
+      - ieum-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  member-service:
+    build: ./services/member-service
+    image: ieum/member-service:local
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: mysql
+      DB_PORT: 3306
+      MEMBER_DB_USERNAME: ${MEMBER_DB_USERNAME}
+      MEMBER_DB_PASSWORD: ${MEMBER_DB_PASSWORD}
+    ports:
+      - "${MEMBER_SERVICE_PORT:-8081}:8081"
+    networks:
+      - ieum-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  planning-service:
+    build: ./services/planning-service
+    image: ieum/planning-service:local
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: mysql
+      DB_PORT: 3306
+      PLANNING_DB_USERNAME: ${PLANNING_DB_USERNAME}
+      PLANNING_DB_PASSWORD: ${PLANNING_DB_PASSWORD}
+    ports:
+      - "${PLANNING_SERVICE_PORT:-8082}:8082"
+    networks:
+      - ieum-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+networks:
+  ieum-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
