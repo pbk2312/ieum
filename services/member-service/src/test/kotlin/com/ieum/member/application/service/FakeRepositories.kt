@@ -1,0 +1,44 @@
+package com.ieum.member.application.service
+
+import com.ieum.member.application.port.output.MemberOAuthAccountRepository
+import com.ieum.member.application.port.output.MemberRepository
+import com.ieum.member.domain.member.DuplicateOAuthAccountException
+import com.ieum.member.domain.member.Member
+import com.ieum.member.domain.member.MemberOAuthAccount
+import com.ieum.member.domain.member.OAuthIdentity
+
+/** 저장하지 않은 변경이 조회 결과에 섞이지 않도록 항상 복사본을 주고받는다. */
+class FakeMemberRepository : MemberRepository {
+    private val members = linkedMapOf<Long, Member>()
+
+    val count: Int get() = members.size
+
+    override fun save(member: Member): Member {
+        val id = member.id ?: (members.size + 1L)
+        members[id] = member.copyWith(id)
+        return member.copyWith(id)
+    }
+
+    override fun findById(id: Long): Member? = members[id]?.copyWith(id)
+
+    private fun Member.copyWith(id: Long): Member =
+        Member.restore(id, nickname, profileImage, status, createdAt, updatedAt)
+}
+
+class FakeMemberOAuthAccountRepository : MemberOAuthAccountRepository {
+    private val accounts = mutableListOf<MemberOAuthAccount>()
+
+    override fun save(account: MemberOAuthAccount): MemberOAuthAccount {
+        if (findByIdentity(account.identity) != null) throw DuplicateOAuthAccountException()
+        val saved = MemberOAuthAccount(accounts.size + 1L, account.memberId, account.identity, account.createdAt)
+        accounts += saved
+        return saved
+    }
+
+    override fun findByIdentity(identity: OAuthIdentity): MemberOAuthAccount? =
+        accounts.find { it.identity == identity }
+
+    override fun deleteAllByMemberId(memberId: Long) {
+        accounts.removeIf { it.memberId == memberId }
+    }
+}
