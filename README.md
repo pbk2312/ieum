@@ -195,7 +195,7 @@ com.ieum.<service>
 planning-service 는 같은 Access Token 을 `JWT_PUBLIC_KEY` 로 직접 검증한다. Health, Actuator, Swagger 를 뺀 모든 경로가 Access Token 을 요구한다. 토큰이 없거나 틀리면 401 을 반환한다.
 
 - planning-service 에 `JWT_PRIVATE_KEY` 를 절대 전달해서는 안 된다.
-- JWT 키를 바꾸면 두 서비스를 함께 다시 시작해야 한다.
+- `.env` 의 JWT 키를 바꾸면 `docker compose up -d` 로 두 서비스의 컨테이너를 함께 다시 만들어야 한다. `docker compose restart` 는 바뀐 `.env` 를 반영하지 않는다.
 
 설계 이유는 [ADR 0009](docs/adr/0009-planning-access-token-verification.md) 에 있다.
 

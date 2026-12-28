@@ -26,6 +26,8 @@ bash .claude/skills/ieum-check/check.sh
 
 한 서비스에만 필요한 설정은 `<서비스 이름> 전용 시작` 과 `<서비스 이름> 전용 끝` 주석으로 감싼다. 예: `planning-service 전용 시작`. member-service 에서 주석을 끼울 수 없는 한 줄은 줄 끝에 `// member-service 전용` 을 붙인다. 두 서비스에 모두 필요한 변경에는 쓰지 않는다.
 
+전용 블록의 내용은 두 서비스 비교에서 빠진다. `ieum.auth.jwt.issuer` 는 블록 안에 있지만 두 서비스가 같아야 하므로 `check.sh` 가 따로 비교한다. 값이 다르거나 없으면 위반이다.
+
 ## 2. 판단 검사
 
 대상은 `git diff <기준 브랜치>...HEAD` 와 커밋하지 않은 변경이다. 기준 브랜치는 1단계와 같고 기본값은 `origin/dev` 다.
