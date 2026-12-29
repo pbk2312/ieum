@@ -37,7 +37,7 @@ class GlobalExceptionHandlerTest(
     }
 
     @ParameterizedTest
-    @CsvSource("INVALID_INPUT, 400", "NOT_FOUND, 404", "CONFLICT, 409")
+    @CsvSource("INVALID_INPUT, 400", "FORBIDDEN, 403", "NOT_FOUND, 404", "CONFLICT, 409")
     fun `비즈니스 예외는 오류 코드에 맞는 HTTP 상태로 변환된다`(
         code: ErrorCode,
         expectedStatus: Int,
