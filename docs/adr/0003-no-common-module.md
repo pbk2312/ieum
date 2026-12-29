@@ -23,4 +23,5 @@
 ## 코드 위치
 
 - `services/*/src/main/kotlin/com/ieum/*/adapter/input/web/common/**`
+- `services/*/src/main/kotlin/com/ieum/*/adapter/input/web/auth/AuthExceptionHandler.kt`
 - `services/*/src/main/kotlin/com/ieum/*/domain/exception/**`

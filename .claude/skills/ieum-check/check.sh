@@ -22,11 +22,15 @@ planning=services/planning-service
 
 # 전용 블록의 시작과 끝이 번갈아 나오지 않으면 뒤의 내용이 모두 비교에서 빠진다
 has_paired_markers() {
-    awk '
-        /member-service 전용 시작/ { if (open) bad = 1; open = 1 }
-        /member-service 전용 끝/ { if (!open) bad = 1; open = 0 }
+    awk -v service="$2" '
+        index($0, service " 전용 시작") { if (open) bad = 1; open = 1 }
+        index($0, service " 전용 끝") { if (!open) bad = 1; open = 0 }
         END { exit (bad || open) }
     ' "$1"
+}
+
+without_planning_only() {
+    sed -e '/planning-service 전용 시작/,/planning-service 전용 끝/d' "$1"
 }
 
 # 1. 두 서비스의 공통 파일. 서비스마다 달라야 하는 값은 먼저 같게 맞춘다
@@ -58,10 +62,11 @@ shared_files() {
     })
 }
 
-# 기능 코드는 서비스마다 다르므로 web 아래에서는 common 과 Health 만 비교한다
+# 기능 코드는 서비스마다 다르므로 web 아래에서는 common, Health, AuthExceptionHandler 만 비교한다
 is_shared() {
     case "$1" in
         */adapter/input/web/common/*|*/adapter/input/web/Health*) return 0 ;;
+        */adapter/input/web/auth/AuthExceptionHandler.kt) return 0 ;;
         */adapter/input/web/*) return 1 ;;
         *) return 0 ;;
     esac
@@ -72,9 +77,11 @@ while IFS= read -r file; do
     other=$(printf '%s' "$file" | sed 's#com/ieum/member/#com/ieum/planning/#')
     if [ ! -f "$planning/$other" ]; then
         fail "planning-service 에 없는 공통 파일: $other"
-    elif ! has_paired_markers "$member/$file"; then
+    elif ! has_paired_markers "$member/$file" member-service; then
         fail "member-service 전용 블록의 시작과 끝이 맞지 않음: $file"
-    elif ! diff -q <(as_planning "$member/$file") "$planning/$other" >/dev/null; then
+    elif ! has_paired_markers "$planning/$other" planning-service; then
+        fail "planning-service 전용 블록의 시작과 끝이 맞지 않음: $other"
+    elif ! diff -q <(as_planning "$member/$file") <(without_planning_only "$planning/$other") >/dev/null; then
         fail "두 서비스의 내용이 다름: $file"
     fi
 done < <(shared_files "$member" member)
@@ -123,6 +130,24 @@ for service in "$member" "$planning"; do
     grep -rqF "\"$compose_image\"" "$service/src/test/kotlin" ||
         fail "$service 테스트의 MySQL 버전이 Compose($compose_image)와 다름"
 done
+
+# 6. 토큰의 issuer. 전용 블록 안에 있어 1번 비교에서 빠진다
+issuer_of() {
+    awk '
+        /^ *(#|$)/ { next }
+        { depth = (match($0, /[^ ]/) - 1) / 2; key[depth] = $1 }
+        depth == 3 && key[0] key[1] key[2] key[3] == "ieum:auth:jwt:issuer:" {
+            sub(/^ *issuer: */, ""); print; exit
+        }
+    ' "$1/src/main/resources/application.yml"
+}
+member_issuer=$(issuer_of "$member" || true)
+planning_issuer=$(issuer_of "$planning" || true)
+[ -n "$member_issuer" ] || fail "$member 의 application.yml 에서 ieum.auth.jwt.issuer 를 찾지 못함"
+[ -n "$planning_issuer" ] || fail "$planning 의 application.yml 에서 ieum.auth.jwt.issuer 를 찾지 못함"
+if [ -n "$member_issuer" ] && [ -n "$planning_issuer" ] && [ "$member_issuer" != "$planning_issuer" ]; then
+    fail "두 서비스의 ieum.auth.jwt.issuer 가 다름: member-service($member_issuer), planning-service($planning_issuer)"
+fi
 
 [ "$failed" = 0 ] && echo "ieum-check 통과 (기준: $BASE)"
 exit "$failed"
