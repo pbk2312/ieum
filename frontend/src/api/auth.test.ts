@@ -98,3 +98,30 @@ test('로그아웃하면 쿠키를 보내 폐기하고 Access Token 을 버린�
   expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: 'POST', credentials: 'include' })
   expect(calledPaths().slice(1, 3)).toEqual(['/api/auth/logout', '/api/auth/refresh'])
 })
+
+test('다시 로그인해야 하면 알린다', async () => {
+  fetchMock.mockImplementation(async () => unauthorized())
+  const { authFetch, onSessionExpired } = await import('./auth')
+  const expired = vi.fn()
+  const stop = onSessionExpired(expired)
+
+  await authFetch('/api/members/me')
+  expect(expired).toHaveBeenCalledTimes(1)
+
+  stop()
+  await authFetch('/api/members/me')
+  expect(expired).toHaveBeenCalledTimes(1)
+})
+
+test('재발급되는데도 401 이면 로그인이 풀린 것으로 보지 않는다', async () => {
+  fetchMock.mockImplementation(async (url) =>
+    String(url).endsWith('/api/auth/refresh') ? token('a') : unauthorized(),
+  )
+  const { authFetch, onSessionExpired } = await import('./auth')
+  const expired = vi.fn()
+  onSessionExpired(expired)
+
+  await authFetch('/api/members/me')
+
+  expect(expired).not.toHaveBeenCalled()
+})
