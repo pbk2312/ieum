@@ -18,16 +18,16 @@
 
 | 항목 | 버전 |
 |---|---|
-| Java / Kotlin | 21 LTS / 2.3.21 |
-| Spring Boot | 4.1.4 |
-| Gradle (Kotlin DSL) | 8.14.5 |
-| springdoc-openapi | 3.1.1 |
+| Java / Kotlin | 21 LTS / 2.5.0 |
+| Spring Boot | 4.2.1 |
+| Gradle (Kotlin DSL) | 9.9.4 |
+| springdoc-openapi | 3.3.1 |
 | MySQL / Redis | 8.4.13 / 8.2.13 |
-| 스키마 관리 | Flyway 12.4.0 |
+| 스키마 관리 | Flyway 12.11.0 |
 | 테스트 | JUnit 6 (Jupiter), Testcontainers 2.0.5, ArchUnit 1.5.1 |
 | 린트 | ktlint 2.0.0 |
 
-Spring Boot 4.1 은 JUnit 6 을 관리한다. 테스트는 JUnit 5 와 같은 `org.junit.jupiter` API 로 작성한다.
+Spring Boot 4.2 는 JUnit 6 을 관리한다. 테스트는 JUnit 5 와 같은 `org.junit.jupiter` API 로 작성한다.
 
 ## 실행
 
