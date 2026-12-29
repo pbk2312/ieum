@@ -1,15 +1,15 @@
 plugins {
-    kotlin("jvm") version "2.3.21"
-    kotlin("plugin.spring") version "2.3.21"
-    kotlin("plugin.jpa") version "2.3.21"
-    id("org.springframework.boot") version "4.1.4"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.spring") version "2.5.0"
+    kotlin("plugin.jpa") version "2.5.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
 group = "com.ieum"
 version = "0.0.1-SNAPSHOT"
 
-val springdocVersion = "3.1.1"
+val springdocVersion = "3.3.1"
 val archunitVersion = "1.5.1"
 val ktlintVersion = "2.0.0"
 
