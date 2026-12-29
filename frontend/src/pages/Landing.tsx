@@ -6,12 +6,14 @@ import Photo from '../components/Photo'
 type Props = {
   /** 네이버에서 로그인하지 못하고 돌아왔을 때의 안내다. */
   failure: string | null
+  /** 초대 링크로 들어왔으면 true 다. */
+  invited: boolean
   /** 서버에 연결하지 못했을 때의 안내다. */
   error: string
   onRetry: () => void
 }
 
-export default function Landing({ failure, error, onRetry }: Props) {
+export default function Landing({ failure, invited, error, onRetry }: Props) {
   return (
     <div className="landing">
       <Photo name="river-picnic" alt="" sizes="max(100vw, 150vh)" largeWidth={2400} eager />
@@ -36,6 +38,7 @@ export default function Landing({ failure, error, onRetry }: Props) {
           ) : (
             <>
               {failure && <Notice message={failure} />}
+              {invited && <Notice message="로그인하면 초대받은 모임을 볼 수 있어요." tone="done" />}
               <NaverButton />
             </>
           )}
@@ -43,7 +46,7 @@ export default function Landing({ failure, error, onRetry }: Props) {
         <p className="fine">
           별명과 프로필 사진만 받습니다. 이메일은 받지 않습니다.
           <br />
-          모임, 투표, AI 추천은 준비 중이에요.
+          장소, 투표, AI 추천은 준비 중이에요.
         </p>
       </main>
     </div>

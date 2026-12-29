@@ -1,5 +1,6 @@
-import { useRef, useState, type Ref } from 'react'
+import { useRef, type Ref } from 'react'
 import type { Member } from '../api/members'
+import Avatar from './Avatar'
 
 type Props = {
   member: Member
@@ -10,7 +11,6 @@ type Props = {
 
 export default function ProfileMenu({ member, triggerRef, onRename, onSignOut }: Props) {
   const menu = useRef<HTMLDivElement>(null)
-  const [imageFailed, setImageFailed] = useState(false)
 
   const choose = (action: () => void) => () => {
     menu.current?.hidePopover()
@@ -20,20 +20,7 @@ export default function ProfileMenu({ member, triggerRef, onRename, onSignOut }:
   return (
     <>
       <button ref={triggerRef} type="button" className="profile" popoverTarget="profile-menu">
-        {member.profileImage && !imageFailed ? (
-          <img
-            src={member.profileImage}
-            alt=""
-            width={36}
-            height={36}
-            referrerPolicy="no-referrer"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <span className="initial" aria-hidden="true">
-            {Array.from(member.nickname)[0]}
-          </span>
-        )}
+        <Avatar member={member} />
         <span className="profile-name">{member.nickname}</span>
         <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
           <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" />

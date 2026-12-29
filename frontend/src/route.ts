@@ -1,9 +1,19 @@
 import { useSyncExternalStore } from 'react'
 
-export type Route = 'home' | 'callback'
+export type Route =
+  | { name: 'home' }
+  | { name: 'callback' }
+  | { name: 'gathering'; id: number }
+  | { name: 'invite'; code: string }
 
 export function toRoute(pathname: string): Route {
-  return pathname.replace(/\/+$/, '') === '/login/callback' ? 'callback' : 'home'
+  const path = pathname.replace(/\/+$/, '')
+  if (path === '/login/callback') return { name: 'callback' }
+  const gathering = /^\/gatherings\/(\d{1,15})$/.exec(path)
+  if (gathering) return { name: 'gathering', id: Number(gathering[1]) }
+  const invite = /^\/invite\/([\w-]{22})$/.exec(path)
+  if (invite) return { name: 'invite', code: invite[1] }
+  return { name: 'home' }
 }
 
 // pushState 는 popstate 를 일으키지 않아 직접 알린다
@@ -18,4 +28,4 @@ const subscribe = (notify: () => void) => {
   return () => removeEventListener('popstate', notify)
 }
 
-export const useRoute = (): Route => toRoute(useSyncExternalStore(subscribe, () => location.pathname))
+export const usePathname = (): string => useSyncExternalStore(subscribe, () => location.pathname)
