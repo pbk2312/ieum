@@ -116,6 +116,7 @@ GitHub Actions 가 `main`, `dev` 로 향하는 PR 과 두 브랜치의 푸시를
 | `build` | 서비스별 컴파일, ktlint, ArchUnit, 통합 테스트 |
 | `compose` | `.env.example` 과 새로 만든 JWT 키로 전체 환경을 띄우고 Health API 호출 |
 | `web` | 프론트엔드의 린트, 테스트, 빌드 |
+| `ieum-check` | 두 서비스의 공통 코드 동기화, 마이그레이션, 서비스 경계 |
 | `ci-result` | 위 검사가 모두 성공했는지 확인 |
 
 ## 구조

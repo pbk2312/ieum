@@ -96,10 +96,24 @@ jobs:
           docker compose ps -a
           docker compose logs --no-color --tail=200
 
+  ieum-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # 머지된 마이그레이션의 변경을 찾으려면 기준 커밋까지의 이력이 필요하다
+          fetch-depth: 0
+      - name: 저장소 규칙 검사
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: .claude/skills/ieum-check/check.sh --base "${BASE}"
+
   # 브랜치 보호의 필수 검사 이름이므로 바꾸면 ruleset 도 함께 바꿔야 한다
   ci-result:
     if: always()
-    needs: [build, compose, web]
+    needs: [build, compose, web, ieum-check]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -108,6 +122,8 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           COMPOSE_RESULT: ${{ needs.compose.result }}
           WEB_RESULT: ${{ needs.web.result }}
+          IEUM_CHECK_RESULT: ${{ needs.ieum-check.result }}
         run: |
-          echo "build=${BUILD_RESULT} compose=${COMPOSE_RESULT} web=${WEB_RESULT}"
-          [ "${BUILD_RESULT}" = success ] && [ "${COMPOSE_RESULT}" = success ] && [ "${WEB_RESULT}" = success ]
+          echo "build=${BUILD_RESULT} compose=${COMPOSE_RESULT} web=${WEB_RESULT} ieum-check=${IEUM_CHECK_RESULT}"
+          [ "${BUILD_RESULT}" = success ] && [ "${COMPOSE_RESULT}" = success ] && [ "${WEB_RESULT}" = success ] &&
+            [ "${IEUM_CHECK_RESULT}" = success ]
