@@ -1,5 +1,6 @@
 package com.ieum.planning.application.service
 
+import com.ieum.planning.application.port.output.GatheringRepository
 import com.ieum.planning.domain.exception.BusinessException
 import com.ieum.planning.domain.exception.ErrorCode
 import com.ieum.planning.domain.gathering.Gathering
@@ -13,12 +14,9 @@ import java.time.ZoneOffset
 
 class GatheringServiceTest {
     private val participants = FakeGatheringParticipantRepository()
-    private val service =
-        GatheringService(
-            FakeGatheringRepository(participants),
-            participants,
-            Clock.fixed(Instant.parse("2026-12-29T00:00:00.123456789Z"), ZoneOffset.UTC),
-        )
+    private val gatherings = FakeGatheringRepository(participants)
+    private val clock = Clock.fixed(Instant.parse("2026-12-29T00:00:00.123456789Z"), ZoneOffset.UTC)
+    private val service = GatheringService(gatherings, participants, clock)
 
     @Test
     fun `모임을 만들면 모임장이 첫 참여자가 된다`() {
@@ -95,6 +93,22 @@ class GatheringServiceTest {
         assertError(ErrorCode.NOT_FOUND) { service.preview(gathering.inviteCode, STRANGER) }
         assertError(ErrorCode.NOT_FOUND) { service.join(gathering.inviteCode, STRANGER) }
         assertThat(service.join(newCode, STRANGER).participants).hasSize(2)
+    }
+
+    @Test
+    fun `코드로 모임을 찾은 직후 재발급되면 이전 코드로 참여할 수 없다`() {
+        val gathering = create()
+        val reissuedAfterLookup =
+            object : GatheringRepository by gatherings {
+                override fun findIdByInviteCode(inviteCode: InviteCode): Long? =
+                    gatherings.findIdByInviteCode(inviteCode).also {
+                        service.reissueInviteCode(requireNotNull(it), OWNER)
+                    }
+            }
+        val racingService = GatheringService(reissuedAfterLookup, participants, clock)
+
+        assertError(ErrorCode.NOT_FOUND) { racingService.join(gathering.inviteCode, STRANGER) }
+        assertThat(participants.count(gathering.requiredId())).isEqualTo(1)
     }
 
     @Test

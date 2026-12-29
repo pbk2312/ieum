@@ -39,6 +39,7 @@ class GatheringApiTest(
                     jsonPath("$.success") { value(true) }
                     jsonPath("$.data.name") { value("주말 등산") }
                     jsonPath("$.data.description") { value("북한산") }
+                    jsonPath("$.data.ownerId") { value(owner) }
                     jsonPath("$.data.maxParticipants") { value(30) }
                     jsonPath("$.data.participants.length()") { value(1) }
                     jsonPath("$.data.participants[0].memberId") { value(owner) }
@@ -136,6 +137,7 @@ class GatheringApiTest(
             join(gathering, member).andExpect {
                 status { isOk() }
                 jsonPath("$.data.id") { value(gathering.id) }
+                jsonPath("$.data.ownerId") { value(owner) }
                 jsonPath("$.data.participants.length()") { value(2) }
                 jsonPath("$.data.participants[1].memberId") { value(member) }
                 jsonPath("$.data.participants[1].owner") { value(false) }

@@ -32,6 +32,7 @@ data class GatheringDetailResponse(
     val id: Long,
     val name: String,
     val description: String?,
+    val ownerId: Long,
     val inviteCode: String,
     val maxParticipants: Int,
     val participants: List<ParticipantResponse>,
@@ -44,6 +45,7 @@ data class GatheringDetailResponse(
                 id = detail.gathering.requiredId(),
                 name = detail.gathering.name,
                 description = detail.gathering.description,
+                ownerId = detail.gathering.ownerId,
                 inviteCode = detail.gathering.inviteCode.value,
                 maxParticipants = Gathering.MAX_PARTICIPANTS,
                 participants =
