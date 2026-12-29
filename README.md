@@ -5,7 +5,7 @@
 > 사람과 장소를 잇다.
 
 여러 사람이 모임을 만들고, 갈 장소와 코스를 직접 올리거나 AI 추천을 참고하고, 투표로 장소와 일정을 정하는 서비스다. 백엔드는 `services/`, 프론트엔드는 `frontend/` 에 있다.
-현재는 네이버 로그인, 회원 조회·닉네임 변경·탈퇴, 모임과 참여자 관리 API 가 있다. 모임 화면과 장소, 코스, 일정, 투표, AI 추천 기능은 아직 없다.
+현재는 네이버 로그인, 회원 조회·닉네임 변경·탈퇴, 모임과 참여자 관리 기능이 있다. 장소, 코스, 일정, 투표, AI 추천 기능은 아직 없다.
 
 ## 서비스
 
@@ -124,7 +124,7 @@ GitHub Actions 가 `main`, `dev` 로 향하는 PR 과 두 브랜치의 푸시를
 ```
 ieum/
 ├── .github/                            # CI, Dependabot, PR·이슈 템플릿
-├── frontend/                           # React 초기 페이지, 로그인, 내 정보
+├── frontend/                           # React 화면: 로그인, 내 정보, 모임, 초대
 ├── services/
 │   ├── member-service/
 │   └── planning-service/
@@ -181,6 +181,7 @@ com.ieum.<service>
 
 1. 로그인 버튼을 누르면 브라우저를 `/api/auth/oauth2/naver` 로 이동시킨다. `fetch` 로 호출하지 않는다.
 2. 로그인이 끝나면 브라우저가 `LOGIN_REDIRECT_URI` 로 돌아온다. 실패하면 `?error=` 에 `cancelled`, `invalid_state`, `login_failed` 중 하나가 붙는다.
+   돌아오는 주소는 하나뿐이다. 보던 화면으로 되돌리려면 떠나기 전에 경로를 저장한다(`frontend/src/returnPath.ts`).
 3. `POST /api/auth/refresh` 를 `credentials: "include"` 로 호출해 `accessToken` 을 받는다.
 4. API 를 호출할 때 `Authorization: Bearer <accessToken>` 헤더를 보낸다. Access Token 은 메모리에만 둔다.
 5. 401 을 받거나 15분이 지나면 3번을 다시 한다.
@@ -277,6 +278,6 @@ planning-service(8082)가 제공한다. 모두 Access Token 이 필요하다.
 
 - 서비스 간 인증 방식
 - 만료된 Refresh Token 정리, 로그인 API 요청 제한
-- 모임 화면, 모임장 위임, 회원 탈퇴를 모임에 반영
+- 모임장 위임, 회원 탈퇴를 모임에 반영
 - 장소, 코스, 일정, 투표 도메인 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식
