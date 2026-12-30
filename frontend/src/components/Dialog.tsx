@@ -51,6 +51,13 @@ export default function Dialog({
         event.preventDefault()
         if (!busy) onClose()
       }}
+      onClose={() => {
+        // Esc 를 거듭 누르면 브라우저가 cancel 을 막아도 닫는다. 이 이벤트는 늦게 와서 이미 다시 열렸을 수 있다
+        const element = dialog.current
+        if (!element || element.open) return
+        if (busy) element.showModal()
+        else onClose()
+      }}
     >
       <form onSubmit={submit} noValidate>
         <h2 id="dialog-title">{title}</h2>
