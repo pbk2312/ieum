@@ -72,12 +72,13 @@ data class InviteCodeResponse(
     }
 }
 
-/** 아직 참여하지 않은 회원도 보므로 참여자와 모임 ID 를 넣지 않는다. */
+/** 아직 참여하지 않은 회원도 보므로 참여자를 넣지 않고, 모임 ID 는 참여자에게만 준다. */
 data class GatheringInviteResponse(
     val name: String,
     val participantCount: Int,
     val maxParticipants: Int,
     val joined: Boolean,
+    val gatheringId: Long?,
 ) {
     companion object {
         fun from(preview: GatheringInvitePreview): GatheringInviteResponse =
@@ -86,6 +87,7 @@ data class GatheringInviteResponse(
                 participantCount = preview.participantCount,
                 maxParticipants = Gathering.MAX_PARTICIPANTS,
                 joined = preview.joined,
+                gatheringId = if (preview.joined) preview.gathering.requiredId() else null,
             )
     }
 }

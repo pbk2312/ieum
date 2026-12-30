@@ -27,6 +27,8 @@ export type Invite = {
   participantCount: number
   maxParticipants: number
   joined: boolean
+  /** 참여자가 아니면 null 이다. */
+  gatheringId: number | null
 }
 
 /** 설명은 빈 문자열을 보내야 지워진다. null 은 그대로 두라는 뜻이다. */

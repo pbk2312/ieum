@@ -241,7 +241,7 @@ planning-service(8082)가 제공한다. 모두 Access Token 이 필요하다.
 | `POST /api/gatherings/{gatheringId}/invite-code` | 초대 코드를 재발급한다 | 모임장 |
 | `DELETE /api/gatherings/{gatheringId}/participants/me` | 모임에서 나간다. 모임장은 409 다 | 참여자 |
 | `DELETE /api/gatherings/{gatheringId}/participants/{memberId}` | 참여자를 내보내고 초대 코드를 재발급한다 | 모임장 |
-| `GET /api/gathering-invites/{code}` | 참여하기 전에 이름과 인원을 확인한다 | 회원 |
+| `GET /api/gathering-invites/{code}` | 참여하기 전에 이름과 인원을 확인한다. 모임 ID 는 참여자에게만 준다 | 회원 |
 | `POST /api/gathering-invites/{code}/join` | 모임에 참여한다. 이미 참여했으면 현재 상태를 반환한다 | 회원 |
 
 - 이름은 2~30자, 설명은 500자 이하다. 정원은 모임장을 포함해 30명이다.

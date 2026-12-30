@@ -29,16 +29,15 @@ export default function Invite({ code, notify }: { code: string; notify: Notify 
     )
   }
 
-  const { name, participantCount, maxParticipants, joined } = invite
+  const { name, participantCount, maxParticipants, joined, gatheringId } = invite
   const full = !joined && participantCount >= maxParticipants
 
-  // 미리보기는 모임 ID 를 주지 않는다. 이미 참여한 모임에 다시 참여해도 상태는 그대로다
   const enter = async () => {
     setEntering(true)
     try {
       const { id } = await joinGathering(code)
       navigate(`/gatherings/${id}`, { replace: true })
-      if (!joined) notify('모임에 참여했습니다.')
+      notify('모임에 참여했습니다.')
     } catch (reason) {
       notify(errorMessage(reason), 'error')
       await reload()
@@ -56,13 +55,17 @@ export default function Invite({ code, notify }: { code: string; notify: Notify 
             ? `정원 ${maxParticipants}명이 차서 참여할 수 없습니다.`
             : `모임에 초대받았어요. 지금 ${participantCount}명이 함께해요.`}
       </p>
-      {full ? (
+      {gatheringId !== null ? (
+        <Link className="button primary" href={`/gatherings/${gatheringId}`}>
+          모임으로 가기
+        </Link>
+      ) : full ? (
         <Link className="button primary" href="/">
           내 모임으로
         </Link>
       ) : (
         <button type="button" className="button primary" disabled={entering} onClick={enter}>
-          {entering ? '들어가는 중' : joined ? '모임으로 가기' : '참여하기'}
+          {entering ? '들어가는 중' : '참여하기'}
         </button>
       )}
     </main>

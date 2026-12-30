@@ -66,7 +66,7 @@
 | `POST /api/gatherings/{id}/invite-code` | 모임장 | 200, 새 코드 | 403, 404 |
 | `DELETE /api/gatherings/{id}/participants/me` | 참여자 | 204 | 404, 409(모임장) |
 | `DELETE /api/gatherings/{id}/participants/{memberId}` | 모임장 | 204 | 403, 404, 409(자기 자신) |
-| `GET /api/gathering-invites/{code}` | 회원 | 200, 이름·인원·정원·참여 여부만 | 404 |
+| `GET /api/gathering-invites/{code}` | 회원 | 200, 이름·인원·정원·참여 여부. 모임 ID 는 참여자에게만 | 404 |
 | `POST /api/gathering-invites/{code}/join` | 회원 | 200, 모임 상세 | 404, 409(정원) |
 
 - 참여하지 않은 모임은 403 이 아니라 404 다. ID 로 모임이 있는지 알아낼 수 없어야 한다.

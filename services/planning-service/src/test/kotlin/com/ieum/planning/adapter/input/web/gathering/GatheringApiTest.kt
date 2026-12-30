@@ -125,7 +125,19 @@ class GatheringApiTest(
             jsonPath("$.data.participantCount") { value(1) }
             jsonPath("$.data.maxParticipants") { value(30) }
             jsonPath("$.data.joined") { value(false) }
-            jsonPath("$.data.length()") { value(4) }
+            jsonPath("$.data.gatheringId") { value(null) }
+            jsonPath("$.data.length()") { value(5) }
+        }
+    }
+
+    @Test
+    fun `참여자의 미리보기는 모임 ID 를 알려 준다`() {
+        val gathering = create()
+
+        call(HttpMethod.GET, gathering.invitePath, owner).andExpect {
+            status { isOk() }
+            jsonPath("$.data.joined") { value(true) }
+            jsonPath("$.data.gatheringId") { value(gathering.id) }
         }
     }
 
