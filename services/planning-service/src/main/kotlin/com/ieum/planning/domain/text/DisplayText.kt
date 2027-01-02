@@ -16,16 +16,17 @@ object DisplayText {
     fun normalizeName(
         owner: String,
         name: String,
+        length: IntRange = NAME_LENGTH,
     ): String {
         val trimmed = name.trim()
         val valid =
-            trimmed.length <= NAME_LENGTH.last &&
-                trimmed.count(::isVisible) >= NAME_LENGTH.first &&
+            trimmed.length <= length.last &&
+                trimmed.count(::isVisible) >= length.first &&
                 trimmed.codePoints().noneMatch(::isForbidden)
         if (!valid) {
             throw BusinessException(
                 ErrorCode.INVALID_INPUT,
-                "$owner 이름은 ${NAME_LENGTH.first}자 이상 ${NAME_LENGTH.last}자 이하여야 하며 제어 문자나 보이지 않는 문자를 쓸 수 없습니다.",
+                "$owner 이름은 ${length.first}자 이상 ${length.last}자 이하여야 하며 제어 문자나 보이지 않는 문자를 쓸 수 없습니다.",
             )
         }
         return trimmed

@@ -6,6 +6,7 @@ import com.ieum.planning.domain.schedule.Schedule
 import com.ieum.planning.fixture.FakeGatheringParticipantRepository
 import com.ieum.planning.fixture.FakeGatheringRepository
 import com.ieum.planning.fixture.FakeMeetupRepository
+import com.ieum.planning.fixture.FakePlaceRepository
 import com.ieum.planning.fixture.FakeScheduleRepository
 import com.ieum.planning.fixture.ScheduleFixture.slot
 import org.assertj.core.api.Assertions.assertThat
@@ -21,12 +22,14 @@ class ScheduleServiceTest {
     private val gatherings = FakeGatheringRepository(participants)
     private val meetups = FakeMeetupRepository()
     private val schedules = FakeScheduleRepository(meetups)
+    private val places = FakePlaceRepository(meetups)
     private val access = GatheringAccess(gatherings, participants)
 
     // 한국은 1월 3일 0시 30분이다
     private val clock = Clock.fixed(Instant.parse("2027-01-02T15:30:00Z"), ZoneOffset.UTC)
-    private val gatheringService = GatheringService(gatherings, participants, meetups, schedules, access, clock)
-    private val meetupService = MeetupService(access, meetups, schedules, clock)
+    private val gatheringService =
+        GatheringService(gatherings, participants, meetups, schedules, places, access, clock)
+    private val meetupService = MeetupService(access, meetups, schedules, places, clock)
     private val service = ScheduleService(access, meetups, schedules, clock)
     private val gatheringId = createGathering()
     private val meetupId = createMeetup()

@@ -10,6 +10,7 @@ import com.ieum.planning.application.port.input.ManageGatheringUseCase
 import com.ieum.planning.application.port.output.GatheringParticipantRepository
 import com.ieum.planning.application.port.output.GatheringRepository
 import com.ieum.planning.application.port.output.MeetupRepository
+import com.ieum.planning.application.port.output.PlaceRepository
 import com.ieum.planning.application.port.output.ScheduleRepository
 import com.ieum.planning.domain.exception.BusinessException
 import com.ieum.planning.domain.exception.ErrorCode
@@ -33,6 +34,7 @@ class GatheringService(
     private val participantRepository: GatheringParticipantRepository,
     private val meetupRepository: MeetupRepository,
     private val scheduleRepository: ScheduleRepository,
+    private val placeRepository: PlaceRepository,
     private val gatheringAccess: GatheringAccess,
     private val clock: Clock,
 ) : CreateGatheringUseCase,
@@ -87,6 +89,7 @@ class GatheringService(
     ) {
         gatheringAccess.lockAsOwner(gatheringId, memberId)
         scheduleRepository.removeAll(gatheringId)
+        placeRepository.removeAll(gatheringId)
         meetupRepository.removeAll(gatheringId)
         participantRepository.removeAll(gatheringId)
         gatheringRepository.delete(gatheringId)
@@ -114,6 +117,7 @@ class GatheringService(
             throw BusinessException(ErrorCode.NOT_FOUND, "참여자를 찾을 수 없습니다.")
         }
         scheduleRepository.removeVotes(gatheringId, targetMemberId)
+        placeRepository.removeVotes(gatheringId, targetMemberId)
         participantRepository.remove(gatheringId, targetMemberId)
         gathering.reissueInviteCode(now())
         gatheringRepository.save(gathering)
@@ -157,6 +161,7 @@ class GatheringService(
     ) {
         gatheringAccess.lockAsParticipant(gatheringId, memberId).requireCanLeave(memberId)
         scheduleRepository.removeVotes(gatheringId, memberId)
+        placeRepository.removeVotes(gatheringId, memberId)
         participantRepository.remove(gatheringId, memberId)
     }
 
