@@ -16,6 +16,7 @@
 | [0008](0008-react-vite-frontend.md) | React 와 Vite 로 프론트엔드 구성 | 채택 |
 | [0009](0009-planning-access-token-verification.md) | planning-service 의 Access Token 직접 검증 | 채택 |
 | [0010](0010-gathering-participation-and-access.md) | 모임 참여와 권한, 동시성 제어 | 채택 |
+| [0011](0011-schedule-vote-and-confirmation.md) | 일정 투표와 확정, 한국 시간 기준 | 채택 |
 
 ## 언제 쓰는가
 

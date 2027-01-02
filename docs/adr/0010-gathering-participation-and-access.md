@@ -32,5 +32,6 @@
 
 - `services/planning-service/src/main/kotlin/com/ieum/planning/domain/gathering/**`
 - `services/planning-service/src/main/kotlin/com/ieum/planning/application/service/GatheringService.kt`
+- `services/planning-service/src/main/kotlin/com/ieum/planning/application/service/GatheringAccess.kt`
 - `services/planning-service/src/main/kotlin/com/ieum/planning/adapter/input/web/gathering/**`
 - `services/planning-service/src/main/kotlin/com/ieum/planning/adapter/output/persistence/gathering/**`

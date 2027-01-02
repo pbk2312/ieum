@@ -5,7 +5,7 @@
 > 사람과 장소를 잇다.
 
 여러 사람이 모임을 만들고, 갈 장소와 코스를 직접 올리거나 AI 추천을 참고하고, 투표로 장소와 일정을 정하는 서비스다. 백엔드는 `services/`, 프론트엔드는 `frontend/` 에 있다.
-현재는 네이버 로그인, 회원 조회·닉네임 변경·탈퇴, 모임과 참여자 관리 기능이 있다. 장소, 코스, 일정, 투표, AI 추천 기능은 아직 없다.
+현재는 네이버 로그인, 회원 조회·닉네임 변경·탈퇴, 모임과 참여자 관리 기능이 있다. 일정 투표는 API 만 있고 화면은 아직 없다. 장소, 코스, AI 추천 기능은 아직 없다.
 
 ## 서비스
 
@@ -251,6 +251,28 @@ planning-service(8082)가 제공한다. 모두 Access Token 이 필요하다.
 
 설계 이유는 [ADR 0010](docs/adr/0010-gathering-participation-and-access.md) 에 있다.
 
+## 일정 API
+
+planning-service(8082)가 제공한다. 모두 Access Token 이 필요하다. 경로는 `/api/gatherings/{gatheringId}/schedule` 로 시작한다.
+
+| API | 설명 | 권한 |
+|---|---|---|
+| `GET` | 후보, 투표한 회원 ID, 확정된 후보 ID 를 날짜순으로 조회한다 | 참여자 |
+| `POST /candidates` | 후보를 올린다. 본문은 `{"date":"2027-01-16","startTime":"19:00"}` 이다 | 참여자 |
+| `DELETE /candidates/{candidateId}` | 후보와 그 표를 삭제한다 | 올린 사람, 모임장 |
+| `PUT /candidates/{candidateId}/votes/me` | 투표한다. 되는 후보마다 호출한다 | 참여자 |
+| `DELETE /candidates/{candidateId}/votes/me` | 투표를 취소한다 | 참여자 |
+| `PUT /confirmation` | 일정을 확정한다. 본문은 `{"candidateId":1}` 이다 | 모임장 |
+| `DELETE /confirmation` | 확정을 취소한다 | 모임장 |
+
+- 바꾸는 요청은 모두 바뀐 일정 전체를 반환한다.
+- 날짜와 시간은 한국 시간이다. 날짜는 오늘부터 1년 안이어야 하고, `startTime` 은 비워도 된다.
+- 후보는 모임당 20개까지다. 날짜와 시간이 모두 같은 후보는 409 다.
+- 확정한 뒤 후보나 투표를 바꾸면 409 다. 확정을 취소하면 다시 바꿀 수 있다.
+- 모임을 나가거나 내보낸 회원의 표는 지워진다. 그 회원이 올린 후보는 남는다.
+
+설계 이유는 [ADR 0011](docs/adr/0011-schedule-vote-and-confirmation.md) 에 있다.
+
 ## 데이터베이스 마이그레이션
 
 서비스는 기동할 때 `src/main/resources/db/migration` 의 SQL 을 Flyway 로 자기 DB 에 적용한다. JPA 는 Entity 와 스키마가 같은지만 검사하고, 다르면 기동이 실패한다.
@@ -279,5 +301,6 @@ planning-service(8082)가 제공한다. 모두 Access Token 이 필요하다.
 - 서비스 간 인증 방식
 - 만료된 Refresh Token 정리, 로그인 API 요청 제한
 - 모임장 위임, 회원 탈퇴를 모임에 반영
-- 장소, 코스, 일정, 투표 도메인 구현
+- 일정 투표 화면
+- 장소, 코스 도메인과 장소 투표 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식
