@@ -12,6 +12,8 @@ RUN java -Djarmode=tools -jar build/libs/application.jar extract --layers --dest
 
 FROM eclipse-temurin:21-jre-noble
 WORKDIR /application
+# 베이스 이미지가 다시 빌드되기 전에 Ubuntu 보안 업데이트가 먼저 나온다
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --no-create-home ieum
 COPY --from=builder /workspace/extracted/dependencies/ ./
 COPY --from=builder /workspace/extracted/spring-boot-loader/ ./
