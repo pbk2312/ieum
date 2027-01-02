@@ -8,14 +8,50 @@ const seoulDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
 /** 서버와 같은 기준의 오늘이다. 형식은 YYYY-MM-DD 다. */
 export const seoulToday = (now = new Date()): string => seoulDate.format(now)
 
-export function formatSlot({ date, startTime }: ScheduleSlot, today: string): string {
+/** 화면에 나눠 보여 줄 날짜 조각이다. 시간을 정하지 않았으면 time 이 null 이다. */
+export function slotParts({ date, startTime }: ScheduleSlot) {
   const [year, month, day] = date.split('-').map(Number)
   const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
-  const yearText = date.slice(0, 4) === today.slice(0, 4) ? '' : `${year}년 `
-  const dateText = `${yearText}${month}월 ${day}일 (${weekday})`
-  if (startTime === null) return dateText
+  if (startTime === null) return { year, month, day, weekday, time: null }
   const [hour, minute] = startTime.split(':')
-  return `${dateText} ${Number(hour) < 12 ? '오전' : '오후'} ${Number(hour) % 12 || 12}:${minute}`
+  const time = `${Number(hour) < 12 ? '오전' : '오후'} ${Number(hour) % 12 || 12}:${minute}`
+  return { year, month, day, weekday, time }
+}
+
+/** 올해가 아니면 연도를 붙인다. */
+export function formatDate(slot: ScheduleSlot, today: string): string {
+  const { year, month, day, weekday } = slotParts(slot)
+  const yearText = slot.date.slice(0, 4) === today.slice(0, 4) ? '' : `${year}년 `
+  return `${yearText}${month}월 ${day}일 (${weekday})`
+}
+
+export function formatSlot(slot: ScheduleSlot, today: string): string {
+  const { time } = slotParts(slot)
+  return time === null ? formatDate(slot, today) : `${formatDate(slot, today)} ${time}`
+}
+
+/** 약속까지 남은 날을 말한다. */
+export function untilText(date: string, today: string): string {
+  const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000)
+  if (days < 0) return '지난 약속이에요'
+  if (days === 0) return '오늘이에요'
+  return days === 1 ? '내일이에요' : `${days}일 남았어요`
+}
+
+/** 나간 사람의 표가 남아 있을 수 있어 지금 참여자만 센다. */
+export function turnout(candidates: Pick<ScheduleCandidate, 'voterIds'>[], participantIds: number[]) {
+  const voters = new Set(candidates.flatMap(({ voterIds }) => voterIds))
+  return {
+    voted: participantIds.filter((id) => voters.has(id)),
+    waiting: participantIds.filter((id) => !voters.has(id)),
+  }
+}
+
+/** 지나지 않은 후보 가운데 표가 가장 많은 것들이다. 동점이면 모두 돌려준다. */
+export function leaders(candidates: ScheduleCandidate[], today: string): ScheduleCandidate[] {
+  const open = candidates.filter(({ date }) => !isPast(date, today))
+  const most = Math.max(0, ...open.map(({ voterIds }) => voterIds.length))
+  return most === 0 ? [] : open.filter(({ voterIds }) => voterIds.length === most)
 }
 
 export const meetupStatus = (

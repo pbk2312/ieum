@@ -3,6 +3,8 @@ import type { Meetup } from '../api/meetups'
 import { errorMessage } from '../api/response'
 import { nameProblem } from '../gathering'
 import Dialog from './Dialog'
+import Field from './Field'
+import Notice from './Notice'
 
 type Props = {
   title: string
@@ -44,24 +46,18 @@ export default function MeetupDialog({ title, action, initial = '', save, onSave
       onSubmit={submit}
       onClose={onClose}
     >
-      <label htmlFor="meetup-name">이름</label>
-      <input
-        id="meetup-name"
-        value={name}
-        placeholder="예: 1월 정기 산행"
-        autoComplete="off"
-        aria-invalid={nameError !== null}
-        aria-describedby="meetup-name-help"
-        onChange={(event) => setName(event.target.value)}
-      />
-      <p id="meetup-name-help" className={nameError ? 'help error' : 'help'} aria-live="polite">
-        {nameError ?? '2~30자로 입력하세요.'}
-      </p>
-      {error && (
-        <p className="help error" role="alert">
-          {error}
-        </p>
-      )}
+      <Field id="meetup-name" label="이름" help="2~30자로 입력하세요." error={nameError}>
+        {(control) => (
+          <input
+            {...control}
+            value={name}
+            placeholder="예: 1월 정기 산행"
+            autoComplete="off"
+            onChange={(event) => setName(event.target.value)}
+          />
+        )}
+      </Field>
+      {error && <Notice message={error} />}
     </Dialog>
   )
 }

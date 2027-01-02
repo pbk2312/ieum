@@ -3,6 +3,7 @@ import { changeNickname, type Member } from '../api/members'
 import { errorMessage } from '../api/response'
 import { nicknameProblem } from '../nickname'
 import Dialog from './Dialog'
+import Field from './Field'
 
 type Props = {
   current: string
@@ -40,21 +41,19 @@ export default function NicknameDialog({ current, returnFocus, onSaved, onClose 
       onSubmit={submit}
       onClose={onClose}
     >
-      <label htmlFor="nickname">새 닉네임</label>
-      <input
-        id="nickname"
-        value={value}
-        autoComplete="nickname"
-        aria-invalid={error !== ''}
-        aria-describedby="nickname-help"
-        onChange={(event) => {
-          setValue(event.target.value)
-          setError('')
-        }}
-      />
-      <p id="nickname-help" className={error ? 'help error' : 'help'} aria-live="polite">
-        {error || '2~20자로 입력하세요.'}
-      </p>
+      <Field id="nickname" label="새 닉네임" help="2~20자로 입력하세요." error={error}>
+        {(control) => (
+          <input
+            {...control}
+            value={value}
+            autoComplete="nickname"
+            onChange={(event) => {
+              setValue(event.target.value)
+              setError('')
+            }}
+          />
+        )}
+      </Field>
     </Dialog>
   )
 }

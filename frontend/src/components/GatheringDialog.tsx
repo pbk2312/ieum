@@ -3,6 +3,8 @@ import type { Gathering, GatheringDetails } from '../api/gatherings'
 import { errorMessage } from '../api/response'
 import { descriptionProblem, nameProblem } from '../gathering'
 import Dialog from './Dialog'
+import Field from './Field'
+import Notice from './Notice'
 
 type Props = {
   title: string
@@ -53,36 +55,28 @@ export default function GatheringDialog({
       onSubmit={submit}
       onClose={onClose}
     >
-      <label htmlFor="gathering-name">이름</label>
-      <input
-        id="gathering-name"
-        value={name}
-        placeholder="예: 주말 등산 모임"
-        autoComplete="off"
-        aria-invalid={nameError !== null}
-        aria-describedby="gathering-name-help"
-        onChange={(event) => setName(event.target.value)}
-      />
-      <p id="gathering-name-help" className={nameError ? 'help error' : 'help'} aria-live="polite">
-        {nameError ?? '2~30자로 입력하세요.'}
-      </p>
-      <label htmlFor="gathering-description">설명 (선택)</label>
-      <textarea
-        id="gathering-description"
-        rows={4}
-        value={description}
-        aria-invalid={descriptionError !== null}
-        aria-describedby="gathering-description-help"
-        onChange={(event) => setDescription(event.target.value)}
-      />
-      <p id="gathering-description-help" className={descriptionError ? 'help error' : 'help'} aria-live="polite">
-        {descriptionError ?? '500자까지 쓸 수 있습니다.'}
-      </p>
-      {error && (
-        <p className="help error" role="alert">
-          {error}
-        </p>
-      )}
+      <Field id="gathering-name" label="이름" help="2~30자로 입력하세요." error={nameError}>
+        {(control) => (
+          <input
+            {...control}
+            value={name}
+            placeholder="예: 주말 등산 모임"
+            autoComplete="off"
+            onChange={(event) => setName(event.target.value)}
+          />
+        )}
+      </Field>
+      <Field id="gathering-description" label="설명" optional help="500자까지 쓸 수 있습니다." error={descriptionError}>
+        {(control) => (
+          <textarea
+            {...control}
+            rows={4}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        )}
+      </Field>
+      {error && <Notice message={error} />}
     </Dialog>
   )
 }

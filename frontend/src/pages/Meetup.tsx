@@ -4,8 +4,10 @@ import { deleteMeetup, fetchMeetups, renameMeetup } from '../api/meetups'
 import type { Member } from '../api/members'
 import { isNotFound } from '../api/response'
 import ConfirmDialog from '../components/ConfirmDialog'
+import Icon from '../components/Icon'
 import Link from '../components/Link'
 import MeetupDialog from '../components/MeetupDialog'
+import Menu from '../components/Menu'
 import Missing, { MissingGathering } from '../components/Missing'
 import Pending from '../components/Pending'
 import ScheduleSection from '../components/ScheduleSection'
@@ -39,7 +41,7 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
       <MissingGathering />
     ) : (
       <main className="page" tabIndex={-1}>
-        <Pending loading="약속을 불러오는 중입니다." error={error} onRetry={reload} />
+        <Pending titled loading="약속을 불러오는 중입니다." error={error} onRetry={reload} />
       </main>
     )
   }
@@ -70,21 +72,21 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
   return (
     <main className="page" tabIndex={-1}>
       <Link className="back" href={gatheringPath}>
-        <span aria-hidden="true">←</span> {gathering.name}
+        <Icon name="left" size={18} />
+        {gathering.name}
       </Link>
-      <div className="heading">
+      <div className="heading title">
         <h1>{meetup.name}</h1>
         {can.rename && (
-          <div className="actions">
-            <button type="button" className="button quiet small" onClick={() => setRenaming(true)}>
-              이름 변경
-            </button>
-            {can.remove && (
-              <button type="button" className="button quiet small" onClick={() => setDeleting(true)}>
-                삭제
-              </button>
-            )}
-          </div>
+          <Menu
+            label="약속 관리"
+            items={[
+              { label: '이름 변경', icon: 'pencil', run: () => setRenaming(true) },
+              ...(can.remove
+                ? [{ label: '약속 삭제', icon: 'trash' as const, danger: true, run: () => setDeleting(true) }]
+                : []),
+            ]}
+          />
         )}
       </div>
       <ScheduleSection
@@ -93,6 +95,7 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
         schedule={schedule}
         member={member}
         isOwner={isOwner}
+        participantIds={gathering.participants.map(({ memberId }) => memberId)}
         notify={notify}
       />
       {renaming && (
@@ -115,6 +118,7 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
           message="후보 일정과 표도 모두 지워집니다. 되돌릴 수 없습니다."
           action="삭제"
           busyAction="삭제하는 중"
+          danger
           run={remove}
           onClose={() => setDeleting(false)}
         />

@@ -1,11 +1,10 @@
-type Props = {
-  message: string
-  tone?: 'error' | 'done'
-}
+import Icon from './Icon'
 
-export default function Notice({ message, tone = 'error' }: Props) {
+/** 화면 안에 놓는 오류 안내다. 동작의 결과는 Toast 로 알린다. */
+export default function Notice({ message }: { message: string }) {
   return (
-    <div className={`notice notice-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
+    <div className="notice" role="alert">
+      <Icon name="alert" />
       <p>{message}</p>
     </div>
   )

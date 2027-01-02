@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dateProblem, formatSlot, isPast, lastDate, meetupStatus, seoulToday, withPendingVotes } from './schedule'
+import { dateProblem, formatSlot, isPast, lastDate, leaders, meetupStatus, seoulToday, slotParts, turnout, untilText, withPendingVotes } from './schedule'
 
 test.each([
   ['19:00', '1월 16일 (토) 오후 7:00'],
@@ -60,4 +60,43 @@ test('저장 중인 내 표만 미리 반영한다', () => {
   ])
 
   expect(withPendingVotes(candidates, pending, 9).map(({ voterIds }) => voterIds)).toEqual([[7, 9], [7], [9], [7, 9]])
+})
+
+test('일정을 날짜와 시간 조각으로 나눈다', () => {
+  expect(slotParts({ date: '2027-01-09', startTime: '14:00' })).toEqual({
+    year: 2027,
+    month: 1,
+    day: 9,
+    weekday: '토',
+    time: '오후 2:00',
+  })
+  expect(slotParts({ date: '2027-01-10', startTime: null }).time).toBeNull()
+})
+
+test.each([
+  ['2027-01-01', '지난 약속이에요'],
+  ['2027-01-02', '오늘이에요'],
+  ['2027-01-03', '내일이에요'],
+  ['2027-02-02', '31일 남았어요'],
+])('%s 까지 남은 날은 "%s"', (date, text) => {
+  expect(untilText(date, '2027-01-02')).toBe(text)
+})
+
+test('한 번이라도 고른 참여자와 아직인 참여자를 나누고 나간 사람은 뺀다', () => {
+  const candidates = [{ voterIds: [1, 9] }, { voterIds: [1, 3] }]
+  expect(turnout(candidates, [1, 2, 3])).toEqual({ voted: [1, 3], waiting: [2] })
+})
+
+const slot = (id: number, date: string, voterIds: number[]) => ({ id, date, startTime: null, proposerId: 1, voterIds })
+
+test('표가 없으면 앞선 후보도 없다', () => {
+  expect(leaders([slot(1, '2027-01-09', [])], '2027-01-02')).toEqual([])
+})
+
+test('앞선 후보에서 지난 날짜는 빼고 동점은 모두 고른다', () => {
+  const found = leaders(
+    [slot(1, '2027-01-01', [1, 2, 3]), slot(2, '2027-01-09', [1, 2]), slot(3, '2027-01-10', [1, 3]), slot(4, '2027-01-11', [1])],
+    '2027-01-02',
+  )
+  expect(found.map(({ id }) => id)).toEqual([2, 3])
 })

@@ -11,10 +11,14 @@ import type { Member } from '../api/members'
 import { isNotFound } from '../api/response'
 import ConfirmDialog, { type Confirmation } from '../components/ConfirmDialog'
 import GatheringDialog from '../components/GatheringDialog'
+import GroupTile from '../components/GroupTile'
+import Icon from '../components/Icon'
 import InviteLink from '../components/InviteLink'
+import Link from '../components/Link'
 import MeetupSection from '../components/MeetupSection'
+import Menu from '../components/Menu'
 import { MissingGathering } from '../components/Missing'
-import ParticipantRow from '../components/ParticipantRow'
+import ParticipantSection from '../components/ParticipantSection'
 import Pending from '../components/Pending'
 import type { Notify } from '../components/Shell'
 import { isOwnedBy } from '../gathering'
@@ -33,7 +37,7 @@ export default function Gathering({ id, member, notify }: Props) {
       <MissingGathering />
     ) : (
       <main className="page" tabIndex={-1}>
-        <Pending loading="모임을 불러오는 중입니다." error={error} onRetry={reload} />
+        <Pending titled loading="모임을 불러오는 중입니다." error={error} onRetry={reload} />
       </main>
     )
   }
@@ -52,6 +56,7 @@ export default function Gathering({ id, member, notify }: Props) {
       message: '참여자 모두에게서 모임이 없어집니다. 되돌릴 수 없습니다.',
       action: '삭제',
       busyAction: '삭제하는 중',
+      danger: true,
       run: async () => {
         await deleteGathering(id)
         goHome('모임을 삭제했습니다.')
@@ -64,6 +69,7 @@ export default function Gathering({ id, member, notify }: Props) {
       message: '다시 참여하려면 초대 링크가 필요합니다.',
       action: '나가기',
       busyAction: '나가는 중',
+      danger: true,
       run: async () => {
         await leaveGathering(id)
         goHome('모임에서 나왔습니다.')
@@ -89,6 +95,7 @@ export default function Gathering({ id, member, notify }: Props) {
       message: `${nickname} 님을 내보냅니다. 초대 링크도 새로 바뀌어 이전 링크로는 참여할 수 없습니다.`,
       action: '내보내기',
       busyAction: '내보내는 중',
+      danger: true,
       run: async () => {
         await removeParticipant(id, memberId)
         await reload()
@@ -98,47 +105,37 @@ export default function Gathering({ id, member, notify }: Props) {
 
   return (
     <main className="page" tabIndex={-1}>
-      <div className="heading">
+      <Link className="back" href="/">
+        <Icon name="left" size={18} />내 모임
+      </Link>
+      <div className="heading title">
+        <GroupTile id={id} name={name} />
         <h1>{name}</h1>
-        <div className="actions">
-          {isOwner ? (
-            <>
-              <button type="button" className="button quiet small" onClick={() => setEditing(true)}>
-                수정
-              </button>
-              <button type="button" className="button quiet small" onClick={confirmDelete}>
-                삭제
-              </button>
-            </>
-          ) : (
-            <button type="button" className="button quiet small" onClick={confirmLeave}>
-              나가기
-            </button>
-          )}
-        </div>
+        <Menu
+          label="모임 관리"
+          items={
+            isOwner
+              ? [
+                  { label: '모임 수정', icon: 'pencil', run: () => setEditing(true) },
+                  { label: '모임 삭제', icon: 'trash', danger: true, run: confirmDelete },
+                ]
+              : [{ label: '모임 나가기', icon: 'out', danger: true, run: confirmLeave }]
+          }
+        />
       </div>
       {description && <p className="description">{description}</p>}
-      <MeetupSection gatheringId={id} notify={notify} />
-      <InviteLink code={inviteCode} notify={notify} onReissue={isOwner ? confirmReissue : undefined} />
-      <section aria-labelledby="participants-title">
-        <h2 id="participants-title">
-          참여자{' '}
-          <span className="muted">
-            {participants.length}/{maxParticipants}
-          </span>
-        </h2>
-        <ul className="participants">
-          {participants.map(({ memberId, owner }) => (
-            <ParticipantRow
-              key={memberId}
-              memberId={memberId}
-              owner={owner}
-              me={memberId === member.id ? member : null}
-              onRemove={isOwner && !owner ? (nickname) => confirmRemove(memberId, nickname) : undefined}
-            />
-          ))}
-        </ul>
-      </section>
+      <div className="columns">
+        <MeetupSection gatheringId={id} notify={notify} />
+        <div className="side">
+          <InviteLink code={inviteCode} notify={notify} onReissue={isOwner ? confirmReissue : undefined} />
+          <ParticipantSection
+            participants={participants}
+            maxParticipants={maxParticipants}
+            me={member}
+            onRemove={isOwner ? confirmRemove : undefined}
+          />
+        </div>
+      </div>
       {editing && (
         <GatheringDialog
           title="모임 수정"

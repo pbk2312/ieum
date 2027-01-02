@@ -6,6 +6,8 @@ type Props = {
   busyAction: string
   busy: boolean
   disabled?: boolean
+  /** 지우거나 되돌릴 수 없는 동작이면 true 다. */
+  danger?: boolean
   /** 없으면 열기 직전에 초점이 있던 곳으로 돌아간다. */
   returnFocus?: RefObject<HTMLElement | null>
   onSubmit: () => void
@@ -19,6 +21,7 @@ export default function Dialog({
   busyAction,
   busy,
   disabled = false,
+  danger = false,
   returnFocus,
   onSubmit,
   onClose,
@@ -63,10 +66,15 @@ export default function Dialog({
         <h2 id="dialog-title">{title}</h2>
         {children}
         <div className="dialog-actions">
-          <button type="button" className="button quiet" disabled={busy} onClick={onClose}>
+          <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
             취소
           </button>
-          <button type="submit" className="button primary" disabled={busy || disabled}>
+          <button
+            type="submit"
+            className={danger ? 'button danger' : 'button primary'}
+            disabled={busy || disabled}
+            aria-busy={busy}
+          >
             {busy ? busyAction : action}
           </button>
         </div>

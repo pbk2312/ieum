@@ -1,0 +1,736 @@
+/* 버튼 */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-2) 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--fast) ease,
+    border-color var(--fast) ease,
+    transform var(--fast) var(--ease-out);
+}
+
+.button:active:not(:disabled, [aria-disabled='true']),
+.icon-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled:not([aria-busy='true']) {
+  opacity: 0.45;
+}
+
+.button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.button[aria-busy='true']::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+.button.large {
+  min-height: 56px;
+  padding-inline: 28px;
+  font-size: 17px;
+}
+
+.button.small {
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  font-size: 15px;
+}
+
+.button.primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.button.secondary {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.button.quiet {
+  background: none;
+}
+
+.button.danger {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.button.naver {
+  gap: var(--space-3);
+  background: var(--naver);
+  color: #fff;
+}
+
+.button.naver[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  transition:
+    background-color var(--fast) ease,
+    transform var(--fast) var(--ease-out);
+}
+
+.icon-button:disabled {
+  opacity: 0.3;
+}
+
+.icon {
+  flex: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* 입력칸 */
+
+.field + .field {
+  margin-top: var(--space-4);
+}
+
+.field label,
+.field .label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font: var(--label);
+}
+
+.optional {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+input:not([type='checkbox']),
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  caret-color: var(--primary);
+  line-height: 1.4;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input::placeholder {
+  color: #757575;
+  opacity: 1;
+}
+
+input:not([type='checkbox']):focus,
+textarea:focus {
+  border-color: var(--text);
+  outline: 1px solid var(--text);
+  outline-offset: 0;
+}
+
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.help {
+  min-height: 1.5em;
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font: var(--caption);
+}
+
+.help.error {
+  color: var(--error);
+}
+
+input[type='checkbox'] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  cursor: inherit;
+  transition:
+    background-color var(--fast) ease,
+    border-color var(--fast) ease;
+}
+
+input[type='checkbox']::before {
+  content: '';
+  width: 13px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid #fff;
+  border-width: 0 0 2.5px 2.5px;
+  opacity: 0;
+  transform: rotate(-45deg) scale(0.9);
+  transition:
+    opacity var(--fast) ease,
+    transform var(--fast) var(--ease-out);
+}
+
+input[type='checkbox']:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+input[type='checkbox']:checked::before {
+  opacity: 1;
+  transform: rotate(-45deg);
+}
+
+/* 사람과 모임 */
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--soft-strong);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  object-fit: cover;
+}
+
+.avatar-stack {
+  display: inline-flex;
+  flex: none;
+}
+
+.avatar-stack .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.avatar-stack .avatar + .avatar {
+  margin-left: -6px;
+}
+
+.avatar-rest {
+  background: var(--soft-strong);
+  color: var(--text);
+}
+
+.group-tile {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-l);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tone-0 {
+  background: var(--tone-0);
+}
+
+.tone-1 {
+  background: var(--tone-1);
+}
+
+.tone-2 {
+  background: var(--tone-2);
+}
+
+.tone-3 {
+  background: var(--tone-3);
+}
+
+.tone-4 {
+  background: var(--tone-4);
+}
+
+.tone-5 {
+  background: var(--tone-5);
+}
+
+/* 날짜 조각 */
+
+.date-tile {
+  display: inline-grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  width: 56px;
+  height: 68px;
+  border-radius: var(--radius-m);
+  background: var(--soft);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.date-tile strong {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.date-tile.confirmed {
+  background: var(--success);
+  color: var(--on-success);
+}
+
+.date-tile.confirmed strong {
+  color: #fff;
+}
+
+.date-tile.past strong {
+  color: var(--text-2);
+}
+
+/* 배지 */
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--soft);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge-voting {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.badge-confirmed {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badge-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.badge-lead {
+  background: var(--accent);
+  color: var(--text);
+}
+
+/* 메뉴 */
+
+.menu {
+  position: absolute;
+  inset: auto;
+  min-width: 176px;
+  margin: 0;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--float);
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity var(--fast) var(--ease-out),
+    transform var(--fast) var(--ease-out),
+    overlay var(--fast) allow-discrete,
+    display var(--fast) allow-discrete;
+}
+
+.menu:popover-open {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  text-align: left;
+}
+
+.menu button:focus-visible {
+  outline-offset: -2px;
+}
+
+.menu .danger {
+  color: var(--error);
+}
+
+/* 대화상자 */
+
+dialog {
+  width: min(440px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--float);
+  overscroll-behavior: contain;
+}
+
+dialog[open] {
+  animation: open var(--normal) var(--ease-out);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+dialog::backdrop {
+  background: rgb(31 27 24 / 0.5);
+}
+
+dialog h2 {
+  margin-bottom: var(--space-5);
+}
+
+dialog h2:has(+ .dialog-message) {
+  margin-bottom: var(--space-2);
+}
+
+.dialog-message {
+  color: var(--text-2);
+}
+
+dialog .notice {
+  margin-top: var(--space-4);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* 좁은 화면에서는 엄지가 닿는 아래쪽에 붙인다 */
+@media (max-width: 599px) {
+  dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    margin-bottom: 0;
+    padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+  }
+
+  .dialog-actions .button {
+    flex: 1;
+  }
+}
+
+/* 달력 */
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
+}
+
+.calendar-week,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+}
+
+.calendar-week {
+  color: var(--text-2);
+  font: var(--caption);
+}
+
+/* 여섯 주인 달로 넘겨도 아래가 밀리지 않는다 */
+.calendar-days {
+  grid-auto-rows: 44px;
+  align-content: start;
+  min-height: 264px;
+}
+
+.calendar-days button {
+  position: relative;
+  width: 100%;
+  max-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-days button:disabled {
+  color: #a9a29c;
+}
+
+.calendar-days [aria-current='date'] {
+  color: var(--primary-strong);
+  font-weight: 700;
+}
+
+.calendar-days [aria-pressed='true'] {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.calendar-days [data-marked]::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 안내 */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--error-soft);
+  color: var(--error);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.notice .icon {
+  margin-top: 1px;
+}
+
+.toaster {
+  position: fixed;
+  inset: auto 0 max(var(--space-5), env(safe-area-inset-bottom));
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding-inline: var(--space-4);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 480px;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--secondary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  box-shadow: var(--float);
+  pointer-events: auto;
+  transition:
+    opacity var(--normal) var(--ease-out),
+    transform var(--normal) var(--ease-out);
+}
+
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.toast > .icon {
+  color: var(--accent);
+}
+
+.toast p {
+  padding-block: var(--space-2);
+}
+
+.toast button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+}
+
+.toast button:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+
+/* 빈 화면, 불러오는 중, 오류 */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  margin-top: var(--space-4);
+  padding: var(--space-7) var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--soft);
+  color: var(--text-2);
+  text-align: center;
+}
+
+.empty-title {
+  margin-top: var(--space-3);
+  color: var(--text);
+  font: var(--heading-3);
+}
+
+.empty .button {
+  margin-top: var(--space-5);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  animation: appear 1ms 200ms both;
+}
+
+.skeleton > span:not(.visually-hidden) {
+  border-radius: var(--radius-m);
+  background: var(--soft);
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+
+.skeleton-title {
+  width: min(280px, 60%);
+  height: 36px;
+  margin-bottom: var(--space-5);
+}
+
+.skeleton-row {
+  height: 84px;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes pulse {
+  to {
+    background: var(--soft-strong);
+  }
+}
+
+.failed {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  margin-top: var(--space-4);
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--soft);
+}
+
+@media (hover: hover) {
+  .button.primary:hover:not(:disabled) {
+    background: var(--primary-strong);
+  }
+
+  .button.secondary:hover:not(:disabled) {
+    border-color: var(--line-strong);
+  }
+
+  .button.quiet:hover:not(:disabled),
+  .icon-button:hover:not(:disabled),
+  .menu button:hover {
+    background: var(--soft);
+  }
+
+  .button.danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--error-soft), var(--error) 10%);
+  }
+
+  .calendar-days button:hover:not(:disabled, [aria-pressed='true']) {
+    background: var(--soft-strong);
+  }
+
+  .toast button:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
