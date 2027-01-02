@@ -1,4 +1,4 @@
-package com.ieum.planning.application.service
+package com.ieum.planning.fixture
 
 import com.ieum.planning.application.port.output.GatheringParticipantRepository
 import com.ieum.planning.application.port.output.GatheringRepository
