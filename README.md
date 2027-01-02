@@ -5,7 +5,7 @@
 > 사람과 장소를 잇다.
 
 여러 사람이 모임을 만들고, 갈 장소와 코스를 직접 올리거나 AI 추천을 참고하고, 투표로 장소와 일정을 정하는 서비스다. 백엔드는 `services/`, 프론트엔드는 `frontend/` 에 있다.
-현재는 네이버 로그인과 회원 조회·닉네임 변경·탈퇴까지 있다. 모임, 투표, AI 추천 기능은 아직 없다.
+현재는 네이버 로그인, 회원 조회·닉네임 변경·탈퇴, 모임과 참여자 관리 API 가 있다. 모임 화면과 장소, 코스, 일정, 투표, AI 추천 기능은 아직 없다.
 
 ## 서비스
 
@@ -18,16 +18,16 @@
 
 | 항목 | 버전 |
 |---|---|
-| Java / Kotlin | 21 LTS / 2.3.21 |
-| Spring Boot | 4.1.4 |
-| Gradle (Kotlin DSL) | 8.14.5 |
-| springdoc-openapi | 3.1.1 |
+| Java / Kotlin | 21 LTS / 2.5.0 |
+| Spring Boot | 4.2.1 |
+| Gradle (Kotlin DSL) | 9.9.4 |
+| springdoc-openapi | 3.3.1 |
 | MySQL / Redis | 8.4.13 / 8.2.13 |
-| 스키마 관리 | Flyway 12.4.0 |
+| 스키마 관리 | Flyway 12.11.0 |
 | 테스트 | JUnit 6 (Jupiter), Testcontainers 2.0.5, ArchUnit 1.5.1 |
 | 린트 | ktlint 2.0.0 |
 
-Spring Boot 4.1 은 JUnit 6 을 관리한다. 테스트는 JUnit 5 와 같은 `org.junit.jupiter` API 로 작성한다.
+Spring Boot 4.2 는 JUnit 6 을 관리한다. 테스트는 JUnit 5 와 같은 `org.junit.jupiter` API 로 작성한다.
 
 ## 실행
 
@@ -226,6 +226,30 @@ curl -X PATCH http://localhost:8081/api/members/me -H 'Content-Type: application
 - 탈퇴하면 회원 ID 는 남기고 닉네임과 프로필 이미지를 비식별화한다. OAuth 연결은 삭제한다.
 - 탈퇴한 뒤 같은 OAuth 계정으로 가입하면 새 회원 ID 를 받는다. 이전 기록과 이어지지 않는다. 이유는 [ADR 0006](docs/adr/0006-member-withdrawal-policy.md) 에 있다.
 
+## 모임 API
+
+planning-service(8082)가 제공한다. 모두 Access Token 이 필요하다.
+
+| API | 설명 | 권한 |
+|---|---|---|
+| `POST /api/gatherings` | 모임을 만든다. 만든 회원이 모임장이다 | 회원 |
+| `GET /api/gatherings` | 참여한 모임을 최신순으로 조회한다 | 회원 |
+| `GET /api/gatherings/{gatheringId}` | 참여자와 초대 코드를 포함해 조회한다 | 참여자 |
+| `PATCH /api/gatherings/{gatheringId}` | 이름과 설명을 바꾼다 | 모임장 |
+| `DELETE /api/gatherings/{gatheringId}` | 모임을 삭제한다. 되돌릴 수 없다 | 모임장 |
+| `POST /api/gatherings/{gatheringId}/invite-code` | 초대 코드를 재발급한다 | 모임장 |
+| `DELETE /api/gatherings/{gatheringId}/participants/me` | 모임에서 나간다. 모임장은 409 다 | 참여자 |
+| `DELETE /api/gatherings/{gatheringId}/participants/{memberId}` | 참여자를 내보내고 초대 코드를 재발급한다 | 모임장 |
+| `GET /api/gathering-invites/{code}` | 참여하기 전에 이름과 인원을 확인한다 | 회원 |
+| `POST /api/gathering-invites/{code}/join` | 모임에 참여한다. 이미 참여했으면 현재 상태를 반환한다 | 회원 |
+
+- 이름은 2~30자, 설명은 500자 이하다. 정원은 모임장을 포함해 30명이다.
+- `PATCH` 는 빠졌거나 `null` 인 값을 바꾸지 않는다. 설명을 지우려면 빈 문자열을 보낸다.
+- 참여하지 않은 모임은 없는 모임과 똑같이 404 다. 참여자에게 권한이 없으면 403 이다.
+- 참여자는 회원 ID 만 반환한다. 닉네임은 `GET /api/members/{memberId}` 로 조회한다.
+
+설계 이유는 [ADR 0010](docs/adr/0010-gathering-participation-and-access.md) 에 있다.
+
 ## 데이터베이스 마이그레이션
 
 서비스는 기동할 때 `src/main/resources/db/migration` 의 SQL 을 Flyway 로 자기 DB 에 적용한다. JPA 는 Entity 와 스키마가 같은지만 검사하고, 다르면 기동이 실패한다.
@@ -253,5 +277,6 @@ curl -X PATCH http://localhost:8081/api/members/me -H 'Content-Type: application
 
 - 서비스 간 인증 방식
 - 만료된 Refresh Token 정리, 로그인 API 요청 제한
-- 모임, 장소, 코스, 일정, 투표 도메인 구현
+- 모임 화면, 모임장 위임, 회원 탈퇴를 모임에 반영
+- 장소, 코스, 일정, 투표 도메인 구현
 - 운영 프로필: Swagger UI 비활성화, 로그 형식

@@ -59,6 +59,7 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     private fun ErrorCode.toHttpStatus(): HttpStatus =
         when (this) {
             ErrorCode.INVALID_INPUT -> HttpStatus.BAD_REQUEST
+            ErrorCode.FORBIDDEN -> HttpStatus.FORBIDDEN
             ErrorCode.NOT_FOUND -> HttpStatus.NOT_FOUND
             ErrorCode.CONFLICT -> HttpStatus.CONFLICT
         }
