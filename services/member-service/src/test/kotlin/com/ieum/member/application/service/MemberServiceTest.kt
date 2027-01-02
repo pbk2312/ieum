@@ -7,6 +7,9 @@ import com.ieum.member.domain.member.DuplicateOAuthAccountException
 import com.ieum.member.domain.member.MemberStatus
 import com.ieum.member.domain.member.OAuthIdentity
 import com.ieum.member.domain.member.OAuthProvider
+import com.ieum.member.fixture.FakeMemberOAuthAccountRepository
+import com.ieum.member.fixture.FakeMemberRepository
+import com.ieum.member.fixture.FakeRefreshTokenRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows

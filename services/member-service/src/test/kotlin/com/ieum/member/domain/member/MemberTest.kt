@@ -2,6 +2,8 @@ package com.ieum.member.domain.member
 
 import com.ieum.member.domain.exception.BusinessException
 import com.ieum.member.domain.exception.ErrorCode
+import com.ieum.member.fixture.MemberFixture
+import com.ieum.member.fixture.MemberFixture.CREATED_AT
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -24,19 +26,19 @@ class MemberTest {
 
     @Test
     fun `닉네임의 앞뒤 공백은 제거한다`() {
-        assertThat(create(nickname = "  이음  ").nickname).isEqualTo("이음")
+        assertThat(MemberFixture.create(nickname = "  이음  ").nickname).isEqualTo("이음")
     }
 
     @ParameterizedTest
     @ValueSource(ints = [2, 20])
     fun `닉네임은 2자부터 20자까지 허용한다`(length: Int) {
-        assertThat(create(nickname = "가".repeat(length)).nickname).hasSize(length)
+        assertThat(MemberFixture.create(nickname = "가".repeat(length)).nickname).hasSize(length)
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["", "   ", "가", " 가 ", "가나다라마바사아자차카타파하가나다라마바사", "이\n음", "이\u0000음"])
     fun `길이를 벗어나거나 제어 문자가 있는 닉네임은 거부한다`(nickname: String) {
-        assertInvalidInput { create(nickname = nickname) }
+        assertInvalidInput { MemberFixture.create(nickname = nickname) }
     }
 
     @ParameterizedTest
@@ -48,25 +50,25 @@ class MemberTest {
     fun `보이지 않는 문자가 있는 닉네임은 거부한다`(codePoint: Int) {
         val invisible = Character.toString(codePoint)
 
-        assertInvalidInput { create(nickname = invisible.repeat(2)) }
-        assertInvalidInput { create(nickname = "이${invisible}음") }
+        assertInvalidInput { MemberFixture.create(nickname = invisible.repeat(2)) }
+        assertInvalidInput { MemberFixture.create(nickname = "이${invisible}음") }
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["\u200D\u200D", "가\u200D", "가 \u200D", "\uFE0F\uFE0F", "가\uFE0F"])
     fun `이모지 결합 문자는 닉네임 길이로 세지 않는다`(nickname: String) {
-        assertInvalidInput { create(nickname = nickname) }
+        assertInvalidInput { MemberFixture.create(nickname = nickname) }
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["이 음", "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", "이음\u2764\uFE0F"])
     fun `가운데 공백과 이모지는 닉네임에 쓸 수 있다`(nickname: String) {
-        assertThat(create(nickname = nickname).nickname).isEqualTo(nickname)
+        assertThat(MemberFixture.create(nickname = nickname).nickname).isEqualTo(nickname)
     }
 
     @Test
     fun `프로필 이미지는 없어도 된다`() {
-        assertThat(create(profileImage = null).profileImage).isNull()
+        assertThat(MemberFixture.create(profileImage = null).profileImage).isNull()
     }
 
     @ParameterizedTest
@@ -74,20 +76,20 @@ class MemberTest {
         strings = ["", "profile.png", "javascript:alert(1)", "ftp://example.com/a.png", "https://", "https://a b"],
     )
     fun `http 또는 https URL 이 아닌 프로필 이미지는 거부한다`(profileImage: String) {
-        assertInvalidInput { create(profileImage = profileImage) }
+        assertInvalidInput { MemberFixture.create(profileImage = profileImage) }
     }
 
     @Test
     fun `프로필 이미지 URL 은 2048자까지 허용한다`() {
         val longest = "https://example.com/".padEnd(2048, 'a')
 
-        assertThat(create(profileImage = longest).profileImage).isEqualTo(longest)
-        assertInvalidInput { create(profileImage = longest + "a") }
+        assertThat(MemberFixture.create(profileImage = longest).profileImage).isEqualTo(longest)
+        assertInvalidInput { MemberFixture.create(profileImage = longest + "a") }
     }
 
     @Test
     fun `닉네임을 바꾸면 수정 시각도 바뀐다`() {
-        val member = create()
+        val member = MemberFixture.create()
 
         member.changeNickname("새이름", LATER)
 
@@ -98,7 +100,7 @@ class MemberTest {
 
     @Test
     fun `잘못된 닉네임으로 바꾸면 기존 상태를 유지한다`() {
-        val member = create()
+        val member = MemberFixture.create(nickname = "이음")
 
         assertInvalidInput { member.changeNickname("가", LATER) }
 
@@ -108,7 +110,7 @@ class MemberTest {
 
     @Test
     fun `탈퇴하면 상태가 바뀌고 개인정보를 비식별화한다`() {
-        val member = create()
+        val member = MemberFixture.create()
 
         member.withdraw(LATER)
 
@@ -120,7 +122,7 @@ class MemberTest {
 
     @Test
     fun `탈퇴한 회원은 닉네임을 바꿀 수 없다`() {
-        val member = create().apply { withdraw(LATER) }
+        val member = MemberFixture.create().apply { withdraw(LATER) }
 
         assertConflict { member.changeNickname("새이름", LATER) }
 
@@ -129,15 +131,10 @@ class MemberTest {
 
     @Test
     fun `탈퇴한 회원은 다시 탈퇴할 수 없다`() {
-        val member = create().apply { withdraw(LATER) }
+        val member = MemberFixture.create().apply { withdraw(LATER) }
 
         assertConflict { member.withdraw(LATER) }
     }
-
-    private fun create(
-        nickname: String = "이음",
-        profileImage: String? = IMAGE,
-    ): Member = Member.create(nickname, profileImage, CREATED_AT)
 
     private fun assertInvalidInput(block: () -> Unit) {
         assertThat(assertThrows<BusinessException> { block() }.errorCode).isEqualTo(ErrorCode.INVALID_INPUT)
@@ -149,7 +146,6 @@ class MemberTest {
 
     private companion object {
         const val IMAGE = "https://example.com/profile.png"
-        val CREATED_AT: Instant = Instant.parse("2026-12-27T00:00:00Z")
         val LATER: Instant = Instant.parse("2026-12-28T00:00:00Z")
     }
 }

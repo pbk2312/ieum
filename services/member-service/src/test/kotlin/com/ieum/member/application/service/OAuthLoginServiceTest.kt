@@ -3,15 +3,17 @@ package com.ieum.member.application.service
 import com.ieum.member.application.port.input.OAuthLoginCommand
 import com.ieum.member.application.port.input.RegisterMemberCommand
 import com.ieum.member.application.port.input.RegisterMemberUseCase
-import com.ieum.member.application.port.output.AccessToken
 import com.ieum.member.application.port.output.OAuthClient
 import com.ieum.member.application.port.output.OAuthUserProfile
-import com.ieum.member.application.port.output.TokenProvider
 import com.ieum.member.domain.auth.OAuthLoginException
 import com.ieum.member.domain.auth.OAuthLoginException.Reason
 import com.ieum.member.domain.member.Member
 import com.ieum.member.domain.member.OAuthIdentity
 import com.ieum.member.domain.member.OAuthProvider
+import com.ieum.member.fixture.FakeMemberOAuthAccountRepository
+import com.ieum.member.fixture.FakeMemberRepository
+import com.ieum.member.fixture.FakeRefreshTokenRepository
+import com.ieum.member.fixture.FakeTokenProvider
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -21,7 +23,6 @@ import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.net.URI
 import java.time.Clock
-import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -153,11 +154,7 @@ class OAuthLoginServiceTest {
     }
 
     private fun service(registerMemberUseCase: RegisterMemberUseCase): OAuthLoginService {
-        val tokenProvider =
-            object : TokenProvider {
-                override fun issueAccessToken(memberId: Long) = AccessToken("access", Duration.ofMinutes(15))
-            }
-        val authTokenService = AuthTokenService(refreshTokens, members, tokenProvider, clock)
+        val authTokenService = AuthTokenService(refreshTokens, members, FakeTokenProvider(), clock)
         return OAuthLoginService(client, accounts, registerMemberUseCase, authTokenService)
     }
 

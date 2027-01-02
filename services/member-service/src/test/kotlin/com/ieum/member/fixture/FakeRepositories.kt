@@ -1,4 +1,4 @@
-package com.ieum.member.application.service
+package com.ieum.member.fixture
 
 import com.ieum.member.application.port.output.MemberOAuthAccountRepository
 import com.ieum.member.application.port.output.MemberRepository

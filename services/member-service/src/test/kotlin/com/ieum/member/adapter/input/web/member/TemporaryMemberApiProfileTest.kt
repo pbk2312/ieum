@@ -5,8 +5,7 @@ import com.ieum.member.application.port.input.ChangeNicknameUseCase
 import com.ieum.member.application.port.input.GetMemberUseCase
 import com.ieum.member.application.port.input.WithdrawMemberUseCase
 import com.ieum.member.config.SecurityConfig
-import com.ieum.member.domain.member.Member
-import com.ieum.member.domain.member.MemberStatus
+import com.ieum.member.fixture.MemberFixture
 import org.junit.jupiter.api.Test
 import org.mockito.BDDMockito.given
 import org.springframework.beans.factory.annotation.Autowired
@@ -21,7 +20,6 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
-import java.time.Instant
 
 @WebMvcTest(MemberController::class, TemporaryMemberController::class)
 @Import(SecurityConfig::class, TestJwtKeyConfig::class)
@@ -65,8 +63,7 @@ class TemporaryMemberApiProfileTest(
 
     @Test
     fun `회원 조회는 모든 프로필에서 인증 없이 동작한다`() {
-        val now = Instant.parse("2026-12-27T00:00:00Z")
-        given(getMemberUseCase.getById(1)).willReturn(Member.restore(1, "이음", null, MemberStatus.ACTIVE, now, now))
+        given(getMemberUseCase.getById(1)).willReturn(MemberFixture.createWithId(id = 1, nickname = "이음"))
 
         mockMvc.get("/api/members/1").andExpect {
             status { isOk() }
