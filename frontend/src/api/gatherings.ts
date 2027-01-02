@@ -34,7 +34,8 @@ export type Invite = {
 /** 설명은 빈 문자열을 보내야 지워진다. null 은 그대로 두라는 뜻이다. */
 export type GatheringDetails = { name: string; description: string }
 
-const request = (method: string, path: string, body?: GatheringDetails) =>
+/** planning-service 에 보낸다. */
+export const request = (method: string, path: string, body?: object) =>
   authFetch(
     path,
     body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method },
