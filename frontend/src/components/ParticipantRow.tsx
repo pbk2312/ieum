@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchMember, type Member } from '../api/members'
+import { fetchMember, UNKNOWN_NICKNAME, type Member } from '../api/members'
 import Avatar from './Avatar'
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   onRemove?: (nickname: string) => void
 }
 
-const UNKNOWN = { nickname: '알 수 없는 회원', profileImage: null }
+const UNKNOWN = { nickname: UNKNOWN_NICKNAME, profileImage: null }
 
 export default function ParticipantRow({ memberId, owner, me, onRemove }: Props) {
   const [fetched, setFetched] = useState<Pick<Member, 'nickname' | 'profileImage'>>()

@@ -15,14 +15,17 @@ import InviteLink from '../components/InviteLink'
 import Link from '../components/Link'
 import ParticipantRow from '../components/ParticipantRow'
 import Pending from '../components/Pending'
+import ScheduleSection from '../components/ScheduleSection'
 import type { Notify } from '../components/Shell'
 import { navigate } from '../route'
 import { useLoad } from '../useLoad'
+import { useSchedule } from '../useSchedule'
 
 type Props = { id: number; member: Member; notify: Notify }
 
 export default function Gathering({ id, member, notify }: Props) {
   const { data: gathering, setData, error, reload } = useLoad(useCallback(() => fetchGathering(id), [id]))
+  const schedule = useSchedule(id)
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState<Confirmation | null>(null)
 
@@ -97,7 +100,8 @@ export default function Gathering({ id, member, notify }: Props) {
       busyAction: '내보내는 중',
       run: async () => {
         await removeParticipant(id, memberId)
-        await reload()
+        // 내보낸 회원의 표도 지워진다
+        await Promise.all([reload(), schedule.reload()])
         notify(`${nickname} 님을 내보냈습니다. 초대 링크도 바뀌었습니다.`)
       },
     })
@@ -124,6 +128,7 @@ export default function Gathering({ id, member, notify }: Props) {
         </div>
       </div>
       {description && <p className="description">{description}</p>}
+      <ScheduleSection gatheringId={id} schedule={schedule} member={member} isOwner={isOwner} notify={notify} />
       <InviteLink code={inviteCode} notify={notify} onReissue={isOwner ? confirmReissue : undefined} />
       <section aria-labelledby="participants-title">
         <h2 id="participants-title">

@@ -7,6 +7,9 @@ export type Member = {
   profileImage: string | null
 }
 
+/** 탈퇴했거나 조회에 실패한 회원의 자리에 쓴다. */
+export const UNKNOWN_NICKNAME = '알 수 없는 회원'
+
 // 서명 검증은 서버가 하므로 여기서는 조회할 ID 만 읽는다
 const subject = (token: string): string =>
   JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
