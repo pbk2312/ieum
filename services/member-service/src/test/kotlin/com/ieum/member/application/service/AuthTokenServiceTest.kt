@@ -1,9 +1,10 @@
 package com.ieum.member.application.service
 
-import com.ieum.member.application.port.output.AccessToken
-import com.ieum.member.application.port.output.TokenProvider
 import com.ieum.member.domain.auth.InvalidRefreshTokenException
-import com.ieum.member.domain.member.Member
+import com.ieum.member.fixture.FakeMemberRepository
+import com.ieum.member.fixture.FakeRefreshTokenRepository
+import com.ieum.member.fixture.FakeTokenProvider
+import com.ieum.member.fixture.MemberFixture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
@@ -22,12 +23,8 @@ class AuthTokenServiceTest {
     private val clock = MutableClock(Instant.parse("2026-12-27T00:00:00Z"))
     private val tokens = FakeRefreshTokenRepository()
     private val members = FakeMemberRepository()
-    private val tokenProvider =
-        object : TokenProvider {
-            override fun issueAccessToken(memberId: Long) = AccessToken("access-$memberId", Duration.ofMinutes(15))
-        }
-    private val service = AuthTokenService(tokens, members, tokenProvider, clock)
-    private val memberId = requireNotNull(members.save(Member.create("이음", null, clock.instant())).id)
+    private val service = AuthTokenService(tokens, members, FakeTokenProvider(), clock)
+    private val memberId = requireNotNull(members.save(MemberFixture.create(now = clock.instant())).id)
 
     @Test
     fun `Refresh Token 은 14일 동안 유효하고 원문은 저장하지 않는다`() {

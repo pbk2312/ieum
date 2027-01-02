@@ -10,6 +10,7 @@ import com.ieum.member.domain.member.MemberOAuthAccount
 import com.ieum.member.domain.member.MemberStatus
 import com.ieum.member.domain.member.OAuthIdentity
 import com.ieum.member.domain.member.OAuthProvider
+import com.ieum.member.fixture.MemberFixture
 import com.ieum.member.support.IntegrationTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -143,7 +144,7 @@ class MemberPersistenceTest(
         transaction.executeWithoutResult { members.save(find(memberId).apply { withdraw(LATER) }) }
     }
 
-    private fun saveMember(): Member = members.save(Member.create("이음", "https://example.com/a.png", NOW))
+    private fun saveMember(): Member = members.save(MemberFixture.create(now = NOW))
 
     private fun find(id: Long): Member = requireNotNull(members.findById(id))
 

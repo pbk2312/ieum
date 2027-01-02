@@ -5,6 +5,7 @@ import com.ieum.planning.application.port.output.GatheringRepository
 import com.ieum.planning.domain.gathering.Gathering
 import com.ieum.planning.domain.gathering.GatheringParticipant
 import com.ieum.planning.domain.gathering.InviteCode
+import com.ieum.planning.fixture.GatheringFixture
 import com.ieum.planning.support.IntegrationTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -120,7 +121,7 @@ class GatheringPersistenceTest(
         assertThat(participants.count(other)).isEqualTo(1)
     }
 
-    private fun save(): Gathering = gatherings.save(Gathering.create("주말 등산", null, 7, NOW))
+    private fun save(): Gathering = gatherings.save(GatheringFixture.create(now = NOW))
 
     private fun inTransaction(block: () -> Unit) =
         TransactionTemplate(transactionManager).executeWithoutResult { block() }

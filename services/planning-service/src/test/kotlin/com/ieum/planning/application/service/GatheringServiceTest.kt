@@ -5,6 +5,8 @@ import com.ieum.planning.domain.exception.BusinessException
 import com.ieum.planning.domain.exception.ErrorCode
 import com.ieum.planning.domain.gathering.Gathering
 import com.ieum.planning.domain.gathering.InviteCode
+import com.ieum.planning.fixture.FakeGatheringParticipantRepository
+import com.ieum.planning.fixture.FakeGatheringRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
