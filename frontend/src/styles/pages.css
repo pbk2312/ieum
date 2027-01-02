@@ -223,12 +223,6 @@
   margin-top: var(--space-5);
 }
 
-.fine {
-  margin-top: var(--space-4);
-  color: var(--text-2);
-  font: var(--caption);
-}
-
 .landing-scene {
   position: relative;
   grid-area: scene;

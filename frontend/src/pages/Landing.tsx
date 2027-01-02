@@ -42,11 +42,6 @@ export default function Landing({ failure, invited, error, onRetry }: Props) {
             </>
           )}
         </div>
-        <p className="fine">
-          별명과 프로필 사진만 받습니다. 이메일은 받지 않습니다.
-          <br />
-          장소 투표와 AI 추천은 준비 중이에요.
-        </p>
       </main>
       <div className="landing-scene">
         <Photo name="river-picnic" alt="" sizes="(min-width: 960px) 75vw, 150vw" largeWidth={2400} eager />
