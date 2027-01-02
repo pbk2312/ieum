@@ -8,6 +8,7 @@ import Gathering from './pages/Gathering'
 import Home from './pages/Home'
 import Invite from './pages/Invite'
 import Landing from './pages/Landing'
+import Meetup from './pages/Meetup'
 import { takeReturnPath } from './returnPath'
 import { navigate, toRoute, usePathname } from './route'
 
@@ -56,6 +57,14 @@ export default function App() {
         {(notify) =>
           route.name === 'gathering' ? (
             <Gathering key={route.id} id={route.id} member={member} notify={notify} />
+          ) : route.name === 'meetup' ? (
+            <Meetup
+              key={`${route.gatheringId}/${route.id}`}
+              gatheringId={route.gatheringId}
+              id={route.id}
+              member={member}
+              notify={notify}
+            />
           ) : route.name === 'invite' ? (
             <Invite key={route.code} code={route.code} notify={notify} />
           ) : (

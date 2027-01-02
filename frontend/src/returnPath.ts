@@ -2,7 +2,7 @@ import { toRoute } from './route'
 
 const KEY = 'ieum-return-path'
 
-const canReturnTo = (path: string) => ['gathering', 'invite'].includes(toRoute(path).name)
+const canReturnTo = (path: string) => ['gathering', 'meetup', 'invite'].includes(toRoute(path).name)
 
 /** 네이버에서는 늘 같은 주소로 돌아오므로 떠나기 전에 보던 화면을 적어 둔다. */
 export function rememberReturnPath(path: string) {

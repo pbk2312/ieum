@@ -12,10 +12,12 @@ import { isNotFound } from '../api/response'
 import ConfirmDialog, { type Confirmation } from '../components/ConfirmDialog'
 import GatheringDialog from '../components/GatheringDialog'
 import InviteLink from '../components/InviteLink'
-import Link from '../components/Link'
+import MeetupSection from '../components/MeetupSection'
+import { MissingGathering } from '../components/Missing'
 import ParticipantRow from '../components/ParticipantRow'
 import Pending from '../components/Pending'
 import type { Notify } from '../components/Shell'
+import { isOwnedBy } from '../gathering'
 import { navigate } from '../route'
 import { useLoad } from '../useLoad'
 
@@ -27,25 +29,17 @@ export default function Gathering({ id, member, notify }: Props) {
   const [confirming, setConfirming] = useState<Confirmation | null>(null)
 
   if (!gathering) {
-    return (
+    return isNotFound(error) ? (
+      <MissingGathering />
+    ) : (
       <main className="page" tabIndex={-1}>
-        {isNotFound(error) ? (
-          <>
-            <h1>모임을 찾을 수 없습니다.</h1>
-            <p className="muted">모임이 없어졌거나 참여하지 않은 모임입니다. 참여하려면 초대 링크를 여세요.</p>
-            <Link className="button primary" href="/">
-              내 모임으로
-            </Link>
-          </>
-        ) : (
-          <Pending loading="모임을 불러오는 중입니다." error={error} onRetry={reload} />
-        )}
+        <Pending loading="모임을 불러오는 중입니다." error={error} onRetry={reload} />
       </main>
     )
   }
 
   const { name, description, inviteCode, participants, maxParticipants } = gathering
-  const isOwner = participants.some((participant) => participant.owner && participant.memberId === member.id)
+  const isOwner = isOwnedBy(gathering, member.id)
 
   const goHome = (message: string) => {
     navigate('/')
@@ -124,6 +118,7 @@ export default function Gathering({ id, member, notify }: Props) {
         </div>
       </div>
       {description && <p className="description">{description}</p>}
+      <MeetupSection gatheringId={id} notify={notify} />
       <InviteLink code={inviteCode} notify={notify} onReissue={isOwner ? confirmReissue : undefined} />
       <section aria-labelledby="participants-title">
         <h2 id="participants-title">

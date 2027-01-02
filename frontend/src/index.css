@@ -471,7 +471,7 @@ main:focus {
   margin-top: var(--s5);
 }
 
-.gathering-row {
+.row-link {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--s1) var(--s4);
@@ -487,6 +487,7 @@ main:focus {
 }
 
 .row-count,
+.row-status,
 .row-description {
   color: var(--muted);
 }
@@ -496,6 +497,21 @@ main:focus {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .row-status {
+    grid-column: 1 / -1;
+  }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: none;
 }
 
 .description {
@@ -519,6 +535,84 @@ main:focus {
 
 .invite-link .button {
   min-height: 50px;
+}
+
+.candidates {
+  display: grid;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+
+.candidate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--s4);
+}
+
+.candidate label {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.candidate input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+
+.candidate label .muted {
+  flex: none;
+}
+
+.candidate-slot,
+.confirmed {
+  font-weight: 600;
+}
+
+.confirmed {
+  margin-top: var(--s3);
+  font-size: 18px;
+}
+
+.candidate-actions {
+  display: flex;
+  margin-right: calc(var(--s4) * -1);
+}
+
+.voters {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* 체크박스 너비만큼 들여 날짜와 맞춘다 */
+.candidate .voters {
+  grid-column: 1 / -1;
+  padding-left: calc(20px + var(--s3));
+}
+
+.voters summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+@media (max-width: 599px) {
+  .candidate {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-actions {
+    order: 1;
+    margin-left: calc(20px + var(--s3) - var(--s4));
+  }
 }
 
 .participants {
@@ -549,8 +643,12 @@ main:focus {
 }
 
 @media (hover: hover) {
-  .gathering-row:hover {
+  .row-link:hover {
     background: var(--soft);
+  }
+
+  .back:hover {
+    color: var(--text);
   }
 }
 

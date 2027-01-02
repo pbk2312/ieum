@@ -43,7 +43,7 @@ export default function Home({ notify }: { notify: Notify }) {
           <ul className="rows">
             {gatherings.map(({ id, name, description, participantCount }) => (
               <li key={id}>
-                <Link className="gathering-row" href={`/gatherings/${id}`}>
+                <Link className="row-link" href={`/gatherings/${id}`}>
                   <span className="row-name">{name}</span>
                   <span className="row-count">{participantCount}명</span>
                   {description && <span className="row-description">{description}</span>}
