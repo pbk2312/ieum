@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { logout } from '../api/auth'
 import type { Member } from '../api/members'
 import { errorMessage } from '../api/response'
 import { navigate } from '../route'
-import Link from './Link'
+import Logo from './Logo'
 import NicknameDialog from './NicknameDialog'
-import Notice from './Notice'
 import ProfileMenu from './ProfileMenu'
+import Toast from './Toast'
 
 export type Notify = (message: string, tone?: 'error' | 'done') => void
 
@@ -20,14 +20,16 @@ type Props = {
 export default function Shell({ member, onChange, children }: Props) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [renaming, setRenaming] = useState(false)
-  const [notice, setNotice] = useState<{ message: string; tone: 'error' | 'done' } | null>(null)
-  const notify: Notify = (message, tone = 'done') => setNotice({ message, tone })
+  const [notice, setNotice] = useState<{ key: number; message: string; tone: 'error' | 'done' } | null>(null)
+  const notify: Notify = (message, tone = 'done') =>
+    // 같은 문구가 이어져도 새 알림으로 다시 띄운다
+    setNotice({ key: performance.now(), message, tone })
+  const clear = useCallback(() => setNotice(null), [])
 
   useEffect(() => {
-    const clear = () => setNotice(null)
     addEventListener('popstate', clear)
     return () => removeEventListener('popstate', clear)
-  }, [])
+  }, [clear])
 
   const signOut = () => {
     setNotice(null)
@@ -43,9 +45,7 @@ export default function Shell({ member, onChange, children }: Props) {
   return (
     <div className="shell">
       <header className="bar">
-        <Link className="logo" href="/">
-          이음
-        </Link>
+        <Logo />
         <ProfileMenu
           member={member}
           triggerRef={trigger}
@@ -56,8 +56,10 @@ export default function Shell({ member, onChange, children }: Props) {
           onSignOut={signOut}
         />
       </header>
-      {notice && <Notice {...notice} />}
       {children(notify)}
+      <div className="toaster" aria-live="polite">
+        {notice && <Toast key={notice.key} message={notice.message} tone={notice.tone} onClose={clear} />}
+      </div>
       {renaming && (
         <NicknameDialog
           current={member.nickname}

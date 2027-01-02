@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { Member } from '../api/members'
 
-export default function Avatar({ member }: { member: Pick<Member, 'nickname' | 'profileImage'> }) {
+const COLORS = 6
+
+export default function Avatar({ member }: { member: Member }) {
   const [failedImage, setFailedImage] = useState<string | null>(null)
 
   return member.profileImage && member.profileImage !== failedImage ? (
@@ -15,7 +17,7 @@ export default function Avatar({ member }: { member: Pick<Member, 'nickname' | '
       onError={() => setFailedImage(member.profileImage)}
     />
   ) : (
-    <span className="avatar initial" aria-hidden="true">
+    <span className={`avatar tone-${member.id % COLORS}`} aria-hidden="true">
       {Array.from(member.nickname)[0]}
     </span>
   )

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { onSessionExpired } from './api/auth'
 import { fetchMe, type Member } from './api/members'
 import { errorMessage } from './api/response'
+import Logo from './components/Logo'
 import Shell from './components/Shell'
 import { loginErrorMessage } from './loginError'
 import Gathering from './pages/Gathering'
@@ -68,7 +69,7 @@ export default function App() {
           ) : route.name === 'invite' ? (
             <Invite key={route.code} code={route.code} notify={notify} />
           ) : (
-            <Home notify={notify} />
+            <Home member={member} notify={notify} />
           )
         }
       </Shell>
@@ -76,9 +77,10 @@ export default function App() {
   }
   if (member || (member === undefined && !error)) {
     return (
-      <p className="checking" role="status">
-        {returning && code === null ? '로그인하는 중입니다.' : '로그인 상태를 확인하는 중입니다.'}
-      </p>
+      <div className="checking" role="status">
+        <Logo />
+        <p>{returning && code === null ? '로그인하는 중입니다.' : '로그인 상태를 확인하는 중입니다.'}</p>
+      </div>
     )
   }
   return (

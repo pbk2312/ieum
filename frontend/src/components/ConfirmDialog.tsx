@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { errorMessage } from '../api/response'
 import Dialog from './Dialog'
+import Notice from './Notice'
 
 export type Confirmation = {
   title: string
   message: string
   action: string
   busyAction: string
+  danger?: boolean
   run: () => Promise<void>
 }
 
@@ -15,6 +17,7 @@ export default function ConfirmDialog({
   message,
   action,
   busyAction,
+  danger,
   run,
   onClose,
 }: Confirmation & { onClose: () => void }) {
@@ -34,13 +37,17 @@ export default function ConfirmDialog({
   }
 
   return (
-    <Dialog title={title} action={action} busyAction={busyAction} busy={busy} onSubmit={submit} onClose={onClose}>
-      <p>{message}</p>
-      {error && (
-        <p className="help error" role="alert">
-          {error}
-        </p>
-      )}
+    <Dialog
+      title={title}
+      action={action}
+      busyAction={busyAction}
+      busy={busy}
+      danger={danger}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <p className="dialog-message">{message}</p>
+      {error && <Notice message={error} />}
     </Dialog>
   )
 }

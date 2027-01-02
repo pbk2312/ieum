@@ -9,13 +9,17 @@ import {
   removeCandidate,
   type ScheduleCandidate,
 } from '../api/schedule'
-import { formatSlot, isPast, seoulToday, withPendingVotes } from '../schedule'
+import { formatSlot, isPast, leaders, seoulToday, turnout, withPendingVotes } from '../schedule'
 import type { useSchedule } from '../useSchedule'
+import CandidateRow from './CandidateRow'
 import ConfirmDialog, { type Confirmation } from './ConfirmDialog'
+import ConfirmedSchedule from './ConfirmedSchedule'
+import EmptyState from './EmptyState'
+import Icon from './Icon'
 import Pending from './Pending'
 import ScheduleCandidateDialog from './ScheduleCandidateDialog'
 import type { Notify } from './Shell'
-import VoterNames from './VoterNames'
+import Turnout from './Turnout'
 
 type Props = {
   gatheringId: number
@@ -23,10 +27,19 @@ type Props = {
   schedule: ReturnType<typeof useSchedule>
   member: Member
   isOwner: boolean
+  participantIds: number[]
   notify: Notify
 }
 
-export default function ScheduleSection({ gatheringId, meetupId, schedule, member, isOwner, notify }: Props) {
+export default function ScheduleSection({
+  gatheringId,
+  meetupId,
+  schedule,
+  member,
+  isOwner,
+  participantIds,
+  notify,
+}: Props) {
   const { data, error, reload, pending, change, vote } = schedule
   const [proposing, setProposing] = useState(false)
   const [confirming, setConfirming] = useState<Confirmation | null>(null)
@@ -59,6 +72,7 @@ export default function ScheduleSection({ gatheringId, meetupId, schedule, membe
       message: `${formatSlot(candidate, today)} 후보와 여기에 투표한 표가 모두 지워집니다. 되돌릴 수 없습니다.`,
       action: '삭제',
       busyAction: '삭제하는 중',
+      danger: true,
       run: async () => {
         await change(() => removeCandidate(gatheringId, meetupId, candidate.id))
         notify('후보 일정을 삭제했습니다.')
@@ -77,93 +91,63 @@ export default function ScheduleSection({ gatheringId, meetupId, schedule, membe
       },
     })
 
+  const canPropose = data && !confirmed
+  const { voted, waiting } = turnout(candidates, participantIds)
+  const leading = leaders(candidates, today)
+
+  const proposeButton = (style: 'primary' | 'secondary') => (
+    <button type="button" className={`button ${style}`} onClick={() => setProposing(true)}>
+      <Icon name="plus" size={18} />
+      후보 올리기
+    </button>
+  )
+
   return (
-    <section aria-labelledby="schedule-title">
-      <div className="heading">
-        <h2 id="schedule-title">일정</h2>
-        {data && (!confirmed || isOwner) && (
-          <div className="actions">
-            {confirmed ? (
-              <button type="button" className="button quiet small" onClick={askCancel}>
-                확정 취소
-              </button>
-            ) : (
-              <button type="button" className="button quiet small" onClick={() => setProposing(true)}>
-                후보 올리기
-              </button>
-            )}
+    <div className={canPropose && candidates.length > 0 ? 'columns' : 'single'}>
+      <section aria-labelledby="schedule-title">
+        <div className="heading">
+          <div>
+            <h2 id="schedule-title">{confirmed ? '확정된 일정' : '일정 투표'}</h2>
+            {canPropose && candidates.length > 0 && <p className="muted">되는 날을 모두 골라 주세요.</p>}
           </div>
-        )}
-      </div>
-      {!data ? (
-        <Pending loading="일정을 불러오는 중입니다." error={error} onRetry={reload} />
-      ) : confirmed ? (
-        <>
-          <p className="confirmed">
-            {isPast(confirmed.date, today) ? (
-              <>
-                {formatSlot(confirmed, today)} <span className="muted">지난 날짜</span>
-              </>
-            ) : (
-              `${formatSlot(confirmed, today)}에 만나요.`
-            )}
-          </p>
-          <VoterNames voterIds={confirmed.voterIds} me={member} />
-        </>
-      ) : candidates.length === 0 ? (
-        <p className="muted">아직 후보가 없어요. 되는 날을 올려 보세요.</p>
-      ) : (
-        <>
-          <p className="muted">되는 날을 모두 골라 주세요.</p>
+          {canPropose && candidates.length > 0 && proposeButton('secondary')}
+        </div>
+        {!data ? (
+          <Pending loading="일정을 불러오는 중입니다." error={error} onRetry={reload} />
+        ) : confirmed ? (
+          <ConfirmedSchedule
+            candidate={confirmed}
+            member={member}
+            today={today}
+            onCancel={isOwner ? askCancel : undefined}
+          />
+        ) : candidates.length === 0 ? (
+          <EmptyState icon="calendar" title="아직 후보가 없어요." message="되는 날을 올리면 모두가 투표할 수 있어요.">
+            {proposeButton('primary')}
+          </EmptyState>
+        ) : (
           <ul className="candidates">
-            {candidates.map((candidate) => {
-              const { id, proposerId, voterIds } = candidate
-              const past = isPast(candidate.date, today)
-              const slot = formatSlot(candidate, today)
-              return (
-                <li key={id} className="candidate">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={voterIds.includes(member.id)}
-                      aria-disabled={pending.has(id)}
-                      onChange={(event) => toggle(id, event.target.checked)}
-                    />
-                    <span className="candidate-slot">{slot}</span>
-                    <span className="muted">{voterIds.length}명</span>
-                    {past && <span className="muted">지난 날짜</span>}
-                  </label>
-                  {(isOwner || proposerId === member.id) && (
-                    <div className="candidate-actions">
-                      {isOwner && !past && (
-                        <button
-                          type="button"
-                          className="button quiet small"
-                          aria-label={`${slot} 확정`}
-                          onClick={() => askConfirm(candidate)}
-                        >
-                          확정
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="button quiet small"
-                        aria-label={`${slot} 삭제`}
-                        onClick={() => askRemove(candidate)}
-                      >
-                        삭제
-                      </button>
-                    </div>
-                  )}
-                  <VoterNames voterIds={voterIds} me={member} />
-                </li>
-              )
-            })}
+            {candidates.map((candidate) => (
+              <CandidateRow
+                key={candidate.id}
+                candidate={candidate}
+                member={member}
+                today={today}
+                participantCount={participantIds.length}
+                leading={leading.includes(candidate)}
+                pending={pending.has(candidate.id)}
+                onToggle={(next) => toggle(candidate.id, next)}
+                onConfirm={isOwner && !isPast(candidate.date, today) ? () => askConfirm(candidate) : undefined}
+                onRemove={isOwner || candidate.proposerId === member.id ? () => askRemove(candidate) : undefined}
+              />
+            ))}
           </ul>
-        </>
-      )}
+        )}
+      </section>
+      {canPropose && candidates.length > 0 && <Turnout voted={voted} waiting={waiting} me={member} />}
       {proposing && (
         <ScheduleCandidateDialog
+          marked={candidates.map(({ date }) => date)}
           save={(slot) => change(() => proposeCandidate(gatheringId, meetupId, slot))}
           onSaved={() => {
             setProposing(false)
@@ -173,6 +157,6 @@ export default function ScheduleSection({ gatheringId, meetupId, schedule, membe
         />
       )}
       {confirming && <ConfirmDialog {...confirming} onClose={() => setConfirming(null)} />}
-    </section>
+    </div>
   )
 }

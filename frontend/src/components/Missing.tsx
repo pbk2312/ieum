@@ -4,7 +4,7 @@ type Props = { title: string; message: string; href: string; action: string }
 
 export default function Missing({ title, message, href, action }: Props) {
   return (
-    <main className="page" tabIndex={-1}>
+    <main className="page missing" tabIndex={-1}>
       <h1>{title}</h1>
       <p className="muted">{message}</p>
       <Link className="button primary" href={href}>

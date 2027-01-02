@@ -1,27 +1,17 @@
-import { useEffect, useState } from 'react'
-import { fetchMember, UNKNOWN_NICKNAME, type Member } from '../api/members'
+import type { Member } from '../api/members'
 import Avatar from './Avatar'
+import Badge from './Badge'
+import Menu from './Menu'
 
 type Props = {
-  memberId: number
+  /** 불러오는 중이면 undefined 다. */
+  member: Member | undefined
   owner: boolean
-  /** 로그인한 회원 본인이면 이미 아는 정보를 쓴다. */
-  me: Member | null
+  isMe: boolean
   onRemove?: (nickname: string) => void
 }
 
-const UNKNOWN = { nickname: UNKNOWN_NICKNAME, profileImage: null }
-
-export default function ParticipantRow({ memberId, owner, me, onRemove }: Props) {
-  const [fetched, setFetched] = useState<Pick<Member, 'nickname' | 'profileImage'>>()
-  const isMe = me !== null
-
-  useEffect(() => {
-    if (isMe) return
-    fetchMember(memberId).then(setFetched, () => setFetched(UNKNOWN))
-  }, [isMe, memberId])
-
-  const member = me ?? fetched
+export default function ParticipantRow({ member, owner, isMe, onRemove }: Props) {
   if (!member) {
     return (
       <li className="participant">
@@ -33,17 +23,16 @@ export default function ParticipantRow({ memberId, owner, me, onRemove }: Props)
   return (
     <li className="participant">
       <Avatar member={member} />
-      <span className="participant-name">{member.nickname}</span>
-      {(owner || isMe) && <span className="muted">{[owner && '모임장', isMe && '나'].filter(Boolean).join(', ')}</span>}
+      <span className="participant-name">
+        {member.nickname}
+        {isMe && <span className="muted"> (나)</span>}
+      </span>
+      {owner && <Badge>모임장</Badge>}
       {onRemove && (
-        <button
-          type="button"
-          className="button quiet small"
-          aria-label={`${member.nickname} 내보내기`}
-          onClick={() => onRemove(member.nickname)}
-        >
-          내보내기
-        </button>
+        <Menu
+          label={`${member.nickname} 관리`}
+          items={[{ label: '내보내기', icon: 'out', danger: true, run: () => onRemove(member.nickname) }]}
+        />
       )}
     </li>
   )

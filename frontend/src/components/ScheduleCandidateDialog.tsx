@@ -1,16 +1,21 @@
 import { useRef, useState } from 'react'
 import { errorMessage } from '../api/response'
 import type { ScheduleSlot } from '../api/schedule'
-import { dateProblem, lastDate, seoulToday } from '../schedule'
+import { dateProblem, formatDate, lastDate, seoulToday } from '../schedule'
+import Calendar from './Calendar'
 import Dialog from './Dialog'
+import Field from './Field'
+import Notice from './Notice'
 
 type Props = {
+  /** 이미 후보로 올라온 날짜다. */
+  marked: string[]
   save: (slot: ScheduleSlot) => Promise<void>
   onSaved: () => void
   onClose: () => void
 }
 
-export default function ScheduleCandidateDialog({ save, onSaved, onClose }: Props) {
+export default function ScheduleCandidateDialog({ marked, save, onSaved, onClose }: Props) {
   const time = useRef<HTMLInputElement>(null)
   const [date, setDate] = useState('')
   const [startTime, setStartTime] = useState('')
@@ -47,44 +52,47 @@ export default function ScheduleCandidateDialog({ save, onSaved, onClose }: Prop
       onSubmit={submit}
       onClose={onClose}
     >
-      <label htmlFor="candidate-date">날짜</label>
-      <input
-        id="candidate-date"
-        type="date"
-        value={date}
-        min={today}
-        max={lastDate(today)}
-        aria-invalid={dateError !== null}
-        aria-describedby="candidate-date-help"
-        onChange={(event) => {
-          setDate(event.target.value)
-          setDateError(null)
-        }}
-      />
-      <p id="candidate-date-help" className={dateError ? 'help error' : 'help'} aria-live="polite">
-        {dateError ?? '오늘부터 1년 안에서 고르세요.'}
-      </p>
-      <label htmlFor="candidate-time">만남 시간 (선택)</label>
-      <input
-        ref={time}
-        id="candidate-time"
-        type="time"
-        value={startTime}
-        aria-invalid={timeError !== null}
-        aria-describedby="candidate-time-help"
-        onChange={(event) => {
-          setStartTime(event.target.value)
-          setTimeError(null)
-        }}
-      />
-      <p id="candidate-time-help" className={timeError ? 'help error' : 'help'} aria-live="polite">
-        {timeError ?? '한국 시간입니다. 정하지 않았으면 비워 두세요.'}
-      </p>
-      {error && (
-        <p className="help error" role="alert">
-          {error}
+      <div className="field">
+        <p id="candidate-date-label" className="label">
+          날짜
         </p>
-      )}
+        <Calendar
+          value={date}
+          today={today}
+          max={lastDate(today)}
+          marked={marked}
+          labelledBy="candidate-date-label"
+          describedBy="candidate-date-help"
+          onChange={(next) => {
+            setDate(next)
+            setDateError(null)
+          }}
+        />
+        <p id="candidate-date-help" className={dateError ? 'help error' : 'help'} aria-live="polite">
+          {dateError ?? (date ? `${formatDate({ date, startTime: null }, today)}을 골랐어요.` : '오늘부터 1년 안에서 고르세요.')}
+        </p>
+      </div>
+      <Field
+        id="candidate-time"
+        label="만남 시간"
+        optional
+        help="한국 시간입니다. 정하지 않았으면 비워 두세요."
+        error={timeError}
+      >
+        {(control) => (
+          <input
+            {...control}
+            ref={time}
+            type="time"
+            value={startTime}
+            onChange={(event) => {
+              setStartTime(event.target.value)
+              setTimeError(null)
+            }}
+          />
+        )}
+      </Field>
+      {error && <Notice message={error} />}
     </Dialog>
   )
 }
