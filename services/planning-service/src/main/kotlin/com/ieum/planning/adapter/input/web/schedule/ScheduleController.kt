@@ -22,10 +22,10 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-@Tag(name = "Schedule", description = "일정 투표. 바꾸는 요청은 바뀐 일정 전체를 반환한다.")
+@Tag(name = "Schedule", description = "약속의 일정 투표. 바꾸는 요청은 바뀐 일정 전체를 반환한다.")
 @SecurityRequirement(name = "accessToken")
 @RestController
-@RequestMapping("/api/gatherings/{gatheringId}/schedule")
+@RequestMapping("/api/gatherings/{gatheringId}/meetups/{meetupId}/schedule")
 class ScheduleController(
     private val scheduleUseCase: ScheduleUseCase,
 ) {
@@ -34,7 +34,8 @@ class ScheduleController(
     fun get(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
         @PathVariable gatheringId: Long,
-    ): ApiResponse<ScheduleResponse> = respond(scheduleUseCase.get(gatheringId, jwt.memberId()))
+        @PathVariable meetupId: Long,
+    ): ApiResponse<ScheduleResponse> = respond(scheduleUseCase.get(gatheringId, meetupId, jwt.memberId()))
 
     @Operation(summary = "후보 추가", description = "날짜와 시간은 한국 시간이다. 시간은 비워도 된다.")
     @PostMapping("/candidates")
@@ -42,50 +43,65 @@ class ScheduleController(
     fun propose(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
         @PathVariable gatheringId: Long,
+        @PathVariable meetupId: Long,
         @RequestBody request: ProposeScheduleRequest,
     ): ApiResponse<ScheduleResponse> =
-        respond(scheduleUseCase.propose(gatheringId, jwt.memberId(), ScheduleSlot(request.date, request.startTime)))
+        respond(
+            scheduleUseCase.propose(
+                gatheringId,
+                meetupId,
+                jwt.memberId(),
+                ScheduleSlot(request.date, request.startTime),
+            ),
+        )
 
     @Operation(summary = "후보 삭제", description = "올린 사람과 모임장만 할 수 있다. 후보의 표도 지워진다.")
     @DeleteMapping("/candidates/{candidateId}")
     fun removeCandidate(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
         @PathVariable gatheringId: Long,
+        @PathVariable meetupId: Long,
         @PathVariable candidateId: Long,
     ): ApiResponse<ScheduleResponse> =
-        respond(scheduleUseCase.removeCandidate(gatheringId, jwt.memberId(), candidateId))
+        respond(scheduleUseCase.removeCandidate(gatheringId, meetupId, jwt.memberId(), candidateId))
 
     @Operation(summary = "투표", description = "되는 후보마다 투표한다. 이미 투표했으면 그대로 둔다.")
     @PutMapping("/candidates/{candidateId}/votes/me")
     fun vote(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
         @PathVariable gatheringId: Long,
+        @PathVariable meetupId: Long,
         @PathVariable candidateId: Long,
-    ): ApiResponse<ScheduleResponse> = respond(scheduleUseCase.vote(gatheringId, jwt.memberId(), candidateId))
+    ): ApiResponse<ScheduleResponse> = respond(scheduleUseCase.vote(gatheringId, meetupId, jwt.memberId(), candidateId))
 
     @Operation(summary = "투표 취소")
     @DeleteMapping("/candidates/{candidateId}/votes/me")
     fun cancelVote(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
         @PathVariable gatheringId: Long,
+        @PathVariable meetupId: Long,
         @PathVariable candidateId: Long,
-    ): ApiResponse<ScheduleResponse> = respond(scheduleUseCase.cancelVote(gatheringId, jwt.memberId(), candidateId))
+    ): ApiResponse<ScheduleResponse> =
+        respond(scheduleUseCase.cancelVote(gatheringId, meetupId, jwt.memberId(), candidateId))
 
     @Operation(summary = "일정 확정", description = "모임장만 할 수 있다. 지난 날짜는 확정할 수 없다. 취소할 때까지 후보와 투표를 바꿀 수 없다.")
     @PutMapping("/confirmation")
     fun confirm(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
         @PathVariable gatheringId: Long,
+        @PathVariable meetupId: Long,
         @RequestBody request: ConfirmScheduleRequest,
     ): ApiResponse<ScheduleResponse> =
-        respond(scheduleUseCase.confirm(gatheringId, jwt.memberId(), request.candidateId))
+        respond(scheduleUseCase.confirm(gatheringId, meetupId, jwt.memberId(), request.candidateId))
 
     @Operation(summary = "확정 취소", description = "모임장만 할 수 있다. 투표가 다시 열린다.")
     @DeleteMapping("/confirmation")
     fun cancelConfirmation(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
         @PathVariable gatheringId: Long,
-    ): ApiResponse<ScheduleResponse> = respond(scheduleUseCase.cancelConfirmation(gatheringId, jwt.memberId()))
+        @PathVariable meetupId: Long,
+    ): ApiResponse<ScheduleResponse> =
+        respond(scheduleUseCase.cancelConfirmation(gatheringId, meetupId, jwt.memberId()))
 
     private fun respond(schedule: Schedule): ApiResponse<ScheduleResponse> =
         ApiResponse.success(ScheduleResponse.from(schedule))

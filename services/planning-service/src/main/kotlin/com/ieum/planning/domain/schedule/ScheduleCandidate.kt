@@ -4,7 +4,7 @@ import java.time.Instant
 
 data class ScheduleCandidate(
     val id: Long?,
-    val gatheringId: Long,
+    val meetupId: Long,
     val slot: ScheduleSlot,
     val proposerId: Long,
     val createdAt: Instant,

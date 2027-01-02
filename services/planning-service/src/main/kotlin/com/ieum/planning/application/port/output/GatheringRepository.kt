@@ -17,6 +17,6 @@ interface GatheringRepository {
     /** 참여한 모임을 최신순으로 반환한다. */
     fun findAllByMemberId(memberId: Long): List<Gathering>
 
-    /** 참여자를 먼저 지워야 한다. */
+    /** 약속과 참여자를 먼저 지워야 한다. */
     fun delete(id: Long)
 }

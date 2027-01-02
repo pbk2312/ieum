@@ -19,14 +19,14 @@ object ScheduleFixture {
     /** 이미 저장된 후보처럼 만든다. 생성 규칙은 검사하지 않는다. */
     fun candidate(
         id: Long? = 1,
-        gatheringId: Long = 1,
+        meetupId: Long = 1,
         slot: ScheduleSlot = slot(),
         proposerId: Long = PROPOSER_ID,
         confirmedAt: Instant? = null,
     ): ScheduleCandidate =
         ScheduleCandidate(
             id = id,
-            gatheringId = gatheringId,
+            meetupId = meetupId,
             slot = slot,
             proposerId = proposerId,
             createdAt = CREATED_AT,

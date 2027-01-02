@@ -7,6 +7,7 @@ import com.ieum.planning.domain.gathering.Gathering
 import com.ieum.planning.domain.gathering.InviteCode
 import com.ieum.planning.fixture.FakeGatheringParticipantRepository
 import com.ieum.planning.fixture.FakeGatheringRepository
+import com.ieum.planning.fixture.FakeMeetupRepository
 import com.ieum.planning.fixture.FakeScheduleRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -19,7 +20,8 @@ class GatheringServiceTest {
     private val participants = FakeGatheringParticipantRepository()
     private val gatherings = FakeGatheringRepository(participants)
     private val clock = Clock.fixed(Instant.parse("2026-12-29T00:00:00.123456789Z"), ZoneOffset.UTC)
-    private val schedules = FakeScheduleRepository()
+    private val meetups = FakeMeetupRepository()
+    private val schedules = FakeScheduleRepository(meetups)
     private val service = serviceWith(gatherings)
 
     @Test
@@ -205,7 +207,14 @@ class GatheringServiceTest {
         )
 
     private fun serviceWith(gatherings: GatheringRepository) =
-        GatheringService(gatherings, participants, schedules, GatheringAccess(gatherings, participants), clock)
+        GatheringService(
+            gatherings,
+            participants,
+            meetups,
+            schedules,
+            GatheringAccess(gatherings, participants),
+            clock,
+        )
 
     private fun create(owner: Long = OWNER): Gathering = service.create(owner, "주말 등산", null).gathering
 
