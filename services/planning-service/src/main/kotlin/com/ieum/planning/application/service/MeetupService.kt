@@ -3,6 +3,7 @@ package com.ieum.planning.application.service
 import com.ieum.planning.application.port.input.MeetupSummary
 import com.ieum.planning.application.port.input.MeetupUseCase
 import com.ieum.planning.application.port.output.MeetupRepository
+import com.ieum.planning.application.port.output.PlaceRepository
 import com.ieum.planning.application.port.output.ScheduleRepository
 import com.ieum.planning.domain.meetup.Meetup
 import org.springframework.stereotype.Service
@@ -17,6 +18,7 @@ class MeetupService(
     private val gatheringAccess: GatheringAccess,
     private val meetupRepository: MeetupRepository,
     private val scheduleRepository: ScheduleRepository,
+    private val placeRepository: PlaceRepository,
     private val clock: Clock,
 ) : MeetupUseCase {
     @Transactional(readOnly = true)
@@ -59,7 +61,9 @@ class MeetupService(
     ) {
         lockAsManager(gatheringId, meetupId, memberId)
         scheduleRepository.find(meetupId).requireOpen()
+        placeRepository.find(meetupId).requireOpen()
         scheduleRepository.removeByMeetup(meetupId)
+        placeRepository.removeByMeetup(meetupId)
         meetupRepository.delete(meetupId)
     }
 
@@ -78,7 +82,11 @@ class MeetupService(
         val ids = meetups.map { it.savedId() }
         val confirmedSlots = scheduleRepository.findConfirmedSlots(ids)
         val counts = scheduleRepository.countCandidates(ids)
-        return meetups.map { MeetupSummary(it, confirmedSlots[it.savedId()], counts[it.savedId()] ?: 0) }
+        val placeNames = placeRepository.findConfirmedNames(ids)
+        return meetups.map {
+            val id = it.savedId()
+            MeetupSummary(it, confirmedSlots[id], counts[id] ?: 0, placeNames[id])
+        }
     }
 
     private fun Meetup.savedId(): Long = requireNotNull(id) { "저장한 약속에 ID 가 없습니다." }

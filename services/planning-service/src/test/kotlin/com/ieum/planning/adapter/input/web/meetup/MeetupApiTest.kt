@@ -52,7 +52,7 @@ class MeetupApiTest(
                 json(
                     """
                     {"success":true,"error":null,"data":[
-                      {"id":$id,"name":"1월 산행","creatorId":$member,"candidateCount":1,
+                      {"id":$id,"name":"1월 산행","creatorId":$member,"candidateCount":1,"confirmedPlaceName":null,
                        "confirmed":{"date":"$date","startTime":"19:00"}}]}
                     """,
                     JsonCompareMode.STRICT,

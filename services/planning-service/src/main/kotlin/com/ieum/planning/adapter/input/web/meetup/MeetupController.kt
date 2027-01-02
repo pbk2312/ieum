@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController
 class MeetupController(
     private val meetupUseCase: MeetupUseCase,
 ) {
-    @Operation(summary = "약속 목록", description = "최신순으로 반환한다. 일정을 확정하지 않았으면 confirmed 가 null 이다.")
+    @Operation(summary = "약속 목록", description = "최신순으로 반환한다. 확정하지 않은 일정과 장소는 null 이다. candidateCount 는 일정 후보의 수다.")
     @GetMapping
     fun getAll(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
@@ -59,7 +59,7 @@ class MeetupController(
 
     @Operation(
         summary = "약속 삭제",
-        description = "만든 사람과 모임장만 할 수 있다. 후보와 표도 지워진다. 일정이 확정됐으면 409 다.",
+        description = "만든 사람과 모임장만 할 수 있다. 후보와 표도 지워진다. 일정이나 장소가 확정됐으면 409 다.",
     )
     @DeleteMapping("/{meetupId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

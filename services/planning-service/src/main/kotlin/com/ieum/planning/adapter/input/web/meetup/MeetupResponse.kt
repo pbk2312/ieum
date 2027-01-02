@@ -13,6 +13,7 @@ data class MeetupResponse(
     val creatorId: Long,
     val confirmed: ConfirmedSlotResponse?,
     val candidateCount: Int,
+    val confirmedPlaceName: String?,
 ) {
     companion object {
         fun from(summary: MeetupSummary): MeetupResponse =
@@ -22,6 +23,7 @@ data class MeetupResponse(
                 creatorId = summary.meetup.creatorId,
                 confirmed = summary.confirmedSlot?.let(ConfirmedSlotResponse::from),
                 candidateCount = summary.candidateCount,
+                confirmedPlaceName = summary.confirmedPlaceName,
             )
     }
 }

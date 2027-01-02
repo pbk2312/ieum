@@ -24,7 +24,7 @@ interface MeetupUseCase {
         name: String,
     ): MeetupSummary
 
-    /** 후보와 표도 함께 지운다. 일정이 확정된 약속은 확정을 취소해야 지울 수 있다. */
+    /** 후보와 표도 함께 지운다. 일정이나 장소가 확정된 약속은 확정을 취소해야 지울 수 있다. */
     fun delete(
         gatheringId: Long,
         meetupId: Long,
@@ -35,5 +35,7 @@ interface MeetupUseCase {
 data class MeetupSummary(
     val meetup: Meetup,
     val confirmedSlot: ScheduleSlot?,
+    /** 일정 후보의 수다. */
     val candidateCount: Int,
+    val confirmedPlaceName: String?,
 )
