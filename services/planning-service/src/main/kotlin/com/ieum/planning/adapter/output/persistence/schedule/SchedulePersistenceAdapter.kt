@@ -3,6 +3,7 @@ package com.ieum.planning.adapter.output.persistence.schedule
 import com.ieum.planning.application.port.output.ScheduleRepository
 import com.ieum.planning.domain.schedule.Schedule
 import com.ieum.planning.domain.schedule.ScheduleCandidate
+import com.ieum.planning.domain.schedule.ScheduleSlot
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 import java.time.Instant
@@ -12,13 +13,28 @@ class SchedulePersistenceAdapter(
     private val candidateRepository: ScheduleCandidateJpaRepository,
     private val voteRepository: ScheduleVoteJpaRepository,
 ) : ScheduleRepository {
-    override fun find(gatheringId: Long): Schedule {
-        val voterIds =
-            voteRepository.findAllByGatheringId(gatheringId).groupBy({ it.candidateId }, { it.memberId })
+    override fun find(meetupId: Long): Schedule {
+        val voterIds = voteRepository.findAllByMeetupId(meetupId).groupBy({ it.candidateId }, { it.memberId })
         return Schedule(
-            candidateRepository.findAllByGatheringId(gatheringId).map { it.toDomain(voterIds[it.id].orEmpty()) },
+            candidateRepository.findAllByMeetupId(meetupId).map { it.toDomain(voterIds[it.id].orEmpty()) },
         )
     }
+
+    override fun countCandidates(meetupIds: Collection<Long>): Map<Long, Int> =
+        if (meetupIds.isEmpty()) {
+            emptyMap()
+        } else {
+            candidateRepository.countByMeetupIds(meetupIds).associate { it.meetupId to it.candidateCount.toInt() }
+        }
+
+    override fun findConfirmedSlots(meetupIds: Collection<Long>): Map<Long, ScheduleSlot> =
+        if (meetupIds.isEmpty()) {
+            emptyMap()
+        } else {
+            candidateRepository
+                .findAllByMeetupIdInAndConfirmedAtIsNotNull(meetupIds)
+                .associate { it.meetupId to ScheduleSlot(it.eventDate, it.startTime) }
+        }
 
     override fun addCandidate(candidate: ScheduleCandidate): ScheduleCandidate =
         candidateRepository.saveAndFlush(ScheduleCandidateJpaEntity.from(candidate)).toDomain(candidate.voterIds)
@@ -54,12 +70,17 @@ class SchedulePersistenceAdapter(
     ) {
         val entity =
             checkNotNull(candidateRepository.findByIdOrNull(candidateId)) { "저장된 적 없는 후보 ID 입니다: $candidateId" }
-        entity.confirmedAt = confirmedAt
+        entity.changeConfirmation(confirmedAt)
         candidateRepository.saveAndFlush(entity)
+    }
+
+    override fun removeByMeetup(meetupId: Long) {
+        voteRepository.deleteVotesOfMeetup(meetupId)
+        candidateRepository.deleteCandidatesOfMeetup(meetupId)
     }
 
     override fun removeAll(gatheringId: Long) {
         voteRepository.deleteVotesOfGathering(gatheringId)
-        candidateRepository.deleteCandidates(gatheringId)
+        candidateRepository.deleteCandidatesOfGathering(gatheringId)
     }
 }

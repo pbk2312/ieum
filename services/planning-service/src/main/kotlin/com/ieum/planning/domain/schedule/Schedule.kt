@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** 한 모임의 후보 일정 전체. 중복, 개수, 확정은 후보를 모두 알아야 판단할 수 있다. */
+/** 한 약속의 후보 일정 전체. 중복, 개수, 확정은 후보를 모두 알아야 판단할 수 있다. */
 class Schedule(
     candidates: List<ScheduleCandidate>,
 ) {
@@ -21,7 +21,7 @@ class Schedule(
     val confirmed: ScheduleCandidate? = candidates.find { it.confirmedAt != null }
 
     fun propose(
-        gatheringId: Long,
+        meetupId: Long,
         slot: ScheduleSlot,
         proposerId: Long,
         today: LocalDate,
@@ -37,7 +37,7 @@ class Schedule(
         }
         return ScheduleCandidate(
             id = null,
-            gatheringId = gatheringId,
+            meetupId = meetupId,
             slot = slot,
             proposerId = proposerId,
             createdAt = now,
@@ -60,16 +60,24 @@ class Schedule(
         requireOpen()
     }
 
-    /** 이미 확정한 후보를 다시 확정하는 것은 허용한다. */
-    fun requireCanConfirm(candidateId: Long) {
-        candidate(candidateId)
-        if (confirmed?.id != candidateId) requireOpen()
+    /** 이미 확정한 후보를 다시 확정하는 것은 날짜가 지났어도 허용한다. */
+    fun requireCanConfirm(
+        candidateId: Long,
+        today: LocalDate,
+    ) {
+        val candidate = candidate(candidateId)
+        if (confirmed?.id == candidateId) return
+        requireOpen()
+        if (candidate.slot.date < today) {
+            throw BusinessException(ErrorCode.CONFLICT, "지난 날짜의 일정은 확정할 수 없습니다.")
+        }
     }
 
     private fun candidate(id: Long): ScheduleCandidate =
         candidates.find { it.id == id } ?: throw BusinessException(ErrorCode.NOT_FOUND, "후보 일정을 찾을 수 없습니다.")
 
-    private fun requireOpen() {
+    /** 확정한 일정이 있으면 예외를 던진다. */
+    fun requireOpen() {
         if (confirmed != null) {
             throw BusinessException(ErrorCode.CONFLICT, "일정이 확정됐습니다. 바꾸려면 모임장이 확정을 취소해야 합니다.")
         }

@@ -18,7 +18,7 @@ import java.time.LocalTime
 @Table(name = "schedule_candidates")
 class ScheduleCandidateJpaEntity(
     @Column(nullable = false, updatable = false)
-    val gatheringId: Long,
+    val meetupId: Long,
     // 기본 매핑은 java.sql 타입을 거치며 hibernate.jdbc.time_zone 만큼 값을 옮긴다
     @JdbcTypeCode(SqlTypes.LOCAL_DATE)
     @Column(nullable = false, updatable = false)
@@ -30,17 +30,24 @@ class ScheduleCandidateJpaEntity(
     val proposerId: Long,
     @Column(nullable = false, updatable = false)
     val createdAt: Instant,
-    var confirmedAt: Instant?,
+    confirmedAt: Instant?,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
         protected set
 
+    var confirmedAt: Instant? = confirmedAt
+        protected set
+
+    fun changeConfirmation(confirmedAt: Instant?) {
+        this.confirmedAt = confirmedAt
+    }
+
     fun toDomain(voterIds: List<Long>): ScheduleCandidate =
         ScheduleCandidate(
             id = id,
-            gatheringId = gatheringId,
+            meetupId = meetupId,
             slot = ScheduleSlot(eventDate, startTime),
             proposerId = proposerId,
             createdAt = createdAt,
@@ -51,7 +58,7 @@ class ScheduleCandidateJpaEntity(
     companion object {
         fun from(candidate: ScheduleCandidate): ScheduleCandidateJpaEntity =
             ScheduleCandidateJpaEntity(
-                gatheringId = candidate.gatheringId,
+                meetupId = candidate.meetupId,
                 eventDate = candidate.slot.date,
                 startTime = candidate.slot.startTime,
                 proposerId = candidate.proposerId,

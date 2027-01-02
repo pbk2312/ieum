@@ -9,6 +9,7 @@ import com.ieum.planning.application.port.input.JoinGatheringUseCase
 import com.ieum.planning.application.port.input.ManageGatheringUseCase
 import com.ieum.planning.application.port.output.GatheringParticipantRepository
 import com.ieum.planning.application.port.output.GatheringRepository
+import com.ieum.planning.application.port.output.MeetupRepository
 import com.ieum.planning.application.port.output.ScheduleRepository
 import com.ieum.planning.domain.exception.BusinessException
 import com.ieum.planning.domain.exception.ErrorCode
@@ -30,6 +31,7 @@ import java.time.temporal.ChronoUnit
 class GatheringService(
     private val gatheringRepository: GatheringRepository,
     private val participantRepository: GatheringParticipantRepository,
+    private val meetupRepository: MeetupRepository,
     private val scheduleRepository: ScheduleRepository,
     private val gatheringAccess: GatheringAccess,
     private val clock: Clock,
@@ -85,6 +87,7 @@ class GatheringService(
     ) {
         gatheringAccess.lockAsOwner(gatheringId, memberId)
         scheduleRepository.removeAll(gatheringId)
+        meetupRepository.removeAll(gatheringId)
         participantRepository.removeAll(gatheringId)
         gatheringRepository.delete(gatheringId)
     }

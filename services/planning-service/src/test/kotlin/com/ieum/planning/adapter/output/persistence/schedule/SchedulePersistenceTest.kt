@@ -1,7 +1,9 @@
 package com.ieum.planning.adapter.output.persistence.schedule
 
 import com.ieum.planning.application.port.output.GatheringRepository
+import com.ieum.planning.application.port.output.MeetupRepository
 import com.ieum.planning.application.port.output.ScheduleRepository
+import com.ieum.planning.domain.meetup.Meetup
 import com.ieum.planning.fixture.GatheringFixture
 import com.ieum.planning.fixture.ScheduleFixture
 import com.ieum.planning.fixture.ScheduleFixture.candidate
@@ -21,11 +23,13 @@ import java.util.TimeZone
 @IntegrationTest
 class SchedulePersistenceTest(
     @Autowired private val gatherings: GatheringRepository,
+    @Autowired private val meetups: MeetupRepository,
     @Autowired private val schedules: ScheduleRepository,
     @Autowired private val jdbcTemplate: JdbcTemplate,
     @Autowired private val transactionManager: PlatformTransactionManager,
 ) {
     private val gatheringId = saveGathering()
+    private val meetupId = saveMeetup()
 
     @ParameterizedTest
     @ValueSource(strings = ["Asia/Seoul", "UTC", "America/New_York"])
@@ -33,7 +37,7 @@ class SchedulePersistenceTest(
         val before = TimeZone.getDefault()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(zone))
-            val saved = schedules.addCandidate(candidate(id = null, gatheringId = gatheringId))
+            val saved = schedules.addCandidate(candidate(id = null, meetupId = meetupId))
 
             val stored =
                 jdbcTemplate.queryForObject(
@@ -42,7 +46,7 @@ class SchedulePersistenceTest(
                     saved.id,
                 )
             assertThat(stored).isEqualTo("2027-01-16 19:00:00")
-            assertThat(schedules.find(gatheringId).candidates).containsExactly(saved)
+            assertThat(schedules.find(meetupId).candidates).containsExactly(saved)
         } finally {
             TimeZone.setDefault(before)
         }
@@ -54,7 +58,7 @@ class SchedulePersistenceTest(
 
         assertThat(
             schedules
-                .find(gatheringId)
+                .find(meetupId)
                 .candidates
                 .single()
                 .slot,
@@ -78,48 +82,87 @@ class SchedulePersistenceTest(
         val id = add("19:00")
 
         schedules.changeConfirmation(id, ScheduleFixture.CREATED_AT)
-        assertThat(schedules.find(gatheringId).confirmed?.confirmedAt).isEqualTo(ScheduleFixture.CREATED_AT)
+        assertThat(schedules.find(meetupId).confirmed?.confirmedAt).isEqualTo(ScheduleFixture.CREATED_AT)
 
         schedules.changeConfirmation(id, null)
-        assertThat(schedules.find(gatheringId).confirmed).isNull()
+        assertThat(schedules.find(meetupId).confirmed).isNull()
     }
 
     @Test
-    fun `표가 있는 후보와 모임을 지우고 다른 모임은 그대로 둔다`() {
+    fun `약속을 저장하고 이름을 바꾸고 다른 모임의 약속과 구분한다`() {
+        val second = saveMeetup()
+        val otherGathering = saveGathering()
+        val renamed = requireNotNull(meetups.find(gatheringId, meetupId)).apply { rename("2월 산행") }
+        meetups.save(renamed)
+
+        assertThat(meetups.findAll(gatheringId).map { it.id to it.name })
+            .containsExactly(second to "1월 산행", meetupId to "2월 산행")
+        assertThat(meetups.count(gatheringId)).isEqualTo(2)
+        assertThat(meetups.find(otherGathering, meetupId)).isNull()
+    }
+
+    @Test
+    fun `약속마다 후보 수와 확정된 일정을 모아 조회한다`() {
+        val empty = saveMeetup()
+        add("10:00")
+        schedules.changeConfirmation(add(null), ScheduleFixture.CREATED_AT)
+
+        assertThat(schedules.countCandidates(listOf(meetupId, empty))).isEqualTo(mapOf(meetupId to 2))
+        assertThat(schedules.findConfirmedSlots(listOf(meetupId, empty)))
+            .isEqualTo(mapOf(meetupId to slot(startTime = null)))
+        assertThat(schedules.countCandidates(emptyList())).isEmpty()
+        assertThat(schedules.findConfirmedSlots(emptyList())).isEmpty()
+    }
+
+    @Test
+    fun `표가 있는 후보와 약속과 모임을 지우고 나머지는 그대로 둔다`() {
         val first = add("10:00")
         val second = add("19:00")
-        val other = saveGathering()
+        val sibling = saveMeetup()
+        val siblingCandidate = add("19:00", sibling)
+        val other = saveMeetup(saveGathering())
         val otherCandidate = add("19:00", other)
-        listOf(first, second, otherCandidate).forEach { id ->
+        listOf(first, second, siblingCandidate, otherCandidate).forEach { id ->
             listOf(1L, 2L).forEach { schedules.addVote(id, it, ScheduleFixture.CREATED_AT) }
         }
 
         inTransaction { schedules.removeVotes(gatheringId, 1) }
         assertThat(voters()).containsExactly(listOf(2L), listOf(2L))
+        assertThat(voters(sibling)).containsExactly(listOf(2L))
 
         inTransaction { schedules.removeCandidate(first) }
-        assertThat(schedules.find(gatheringId).candidates.map { it.id }).containsExactly(second)
+        assertThat(schedules.find(meetupId).candidates.map { it.id }).containsExactly(second)
+
+        inTransaction {
+            schedules.removeByMeetup(meetupId)
+            meetups.delete(meetupId)
+        }
+        assertThat(meetups.findAll(gatheringId).map { it.id }).containsExactly(sibling)
+        assertThat(voters(sibling)).containsExactly(listOf(2L))
 
         inTransaction {
             schedules.removeAll(gatheringId)
+            meetups.removeAll(gatheringId)
             gatherings.delete(gatheringId)
         }
-        assertThat(schedules.find(gatheringId).candidates).isEmpty()
+        assertThat(schedules.find(sibling).candidates).isEmpty()
         assertThat(voters(other)).containsExactly(listOf(1L, 2L))
     }
 
     private fun saveGathering(): Long = requireNotNull(gatherings.save(GatheringFixture.create()).id)
 
+    private fun saveMeetup(gatheringId: Long = this.gatheringId): Long =
+        requireNotNull(meetups.save(Meetup.create(gatheringId, "1월 산행", 1, 0, ScheduleFixture.CREATED_AT)).id)
+
     private fun add(
         time: String?,
-        gatheringId: Long = this.gatheringId,
+        meetupId: Long = this.meetupId,
     ): Long =
         requireNotNull(
-            schedules.addCandidate(candidate(id = null, gatheringId = gatheringId, slot = slot(startTime = time))).id,
+            schedules.addCandidate(candidate(id = null, meetupId = meetupId, slot = slot(startTime = time))).id,
         )
 
-    private fun voters(gatheringId: Long = this.gatheringId) =
-        schedules.find(gatheringId).candidates.map { it.voterIds }
+    private fun voters(meetupId: Long = this.meetupId) = schedules.find(meetupId).candidates.map { it.voterIds }
 
     private fun inTransaction(block: () -> Unit) =
         TransactionTemplate(transactionManager).executeWithoutResult { block() }

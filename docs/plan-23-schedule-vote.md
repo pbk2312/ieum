@@ -6,15 +6,16 @@
 
 **사용자가 정한 것**
 - 후보는 날짜와 선택 시간이다. 시간은 비워도 된다.
+- 한 모임에 약속을 여러 개 둔다. 일정은 약속마다 정한다. 약속은 참여자 누구나 만들고, 만든 사람과 모임장만 바꾸거나 지운다.
 - 참여자는 되는 후보를 모두 고른다.
-- 모임장이 후보 하나를 확정한다.
+- 모임장이 후보 하나를 확정한다. 지난 날짜는 확정할 수 없다(409).
 
 **제안한 기본값** (승인할 때 함께 확인)
 - 후보는 참여자 누구나 올린다. 후보 삭제는 올린 사람과 모임장만 한다.
 - 누가 어디에 투표했는지 모임 안에서 공개한다.
 - 확정하면 후보와 투표를 바꿀 수 없다(409). 모임장이 확정을 취소하면 다시 열린다.
 - 모임을 나가거나 내보내진 회원의 표는 지운다. 그 회원이 올린 후보와 확정된 일정은 남긴다.
-- 후보는 모임당 20개까지다. 오늘부터 1년 안의 날짜만 올릴 수 있고 같은 일정은 중복할 수 없다.
+- 확정된 약속은 확정을 취소해야 지울 수 있다(409). 약속은 모임당 100개, 후보는 약속당 20개까지다. 오늘부터 1년 안의 날짜만 올릴 수 있고 같은 일정은 중복할 수 없다.
 - 날짜와 시간은 한국 시간이다. "오늘"도 `Asia/Seoul` 로 판단한다.
 
 **범위 밖:** 마감 시각, 자동 확정, 알림, 불참 표시, 장소 투표, 공통 투표 모듈. 투표 대상이 하나뿐이므로 지금 일반화하지 않는다.
@@ -29,11 +30,20 @@
 
 ### 스키마: `V2__create_schedule_vote.sql`
 
-- `schedule_candidates`: `id`, `gathering_id`(FK), `event_date DATE`, `start_time TIME NULL`, `proposer_id`, `created_at`, `confirmed_at DATETIME(6) NULL`
+- `meetups`: `id`, `gathering_id`(FK), `name`, `creator_id`, `created_at`
+- `schedule_candidates`: `id`, `meetup_id`(FK), `event_date DATE`, `start_time TIME NULL`, `proposer_id`, `created_at`, `confirmed_at DATETIME(6) NULL`
 - `schedule_votes`: `id`, `candidate_id`(FK), `member_id`, `voted_at`, UNIQUE(`candidate_id`, `member_id`)
 - MySQL 의 UNIQUE 는 NULL 을 서로 다른 값으로 본다. 시간이 없는 후보의 중복은 모임 행을 잠근 뒤 코드로 막는다. "확정은 하나"도 같은 잠금으로 지킨다.
 
-### API: `/api/gatherings/{gatheringId}/schedule`
+### API: `/api/gatherings/{gatheringId}/meetups`
+
+| API | 설명 | 권한 |
+|---|---|---|
+| `GET` | 약속 목록. 확정된 날짜와 시간, 후보 수를 함께 준다 | 참여자 |
+| `POST` `{name}` | 약속 만들기 | 참여자 |
+| `PATCH /{meetupId}` `{name}`, `DELETE /{meetupId}` | 이름 변경, 삭제 | 만든 사람, 모임장 |
+
+### API: `/api/gatherings/{gatheringId}/meetups/{meetupId}/schedule`
 
 | API | 설명 | 권한 |
 |---|---|---|
@@ -43,14 +53,15 @@
 | `PUT`, `DELETE /candidates/{candidateId}/votes/me` | 투표, 투표 취소. 여러 번 보내도 결과가 같다 | 참여자 |
 | `PUT /confirmation` `{candidateId}`, `DELETE /confirmation` | 확정, 확정 취소 | 모임장 |
 
-변경 API 는 모두 바뀐 일정 전체를 반환한다. 화면이 다시 조회하지 않아도 다른 사람의 표까지 최신이 된다. 비참여자는 404, 권한이 없는 참여자는 403, 다른 모임의 후보는 404 다.
+변경 API 는 모두 바뀐 일정 전체를 반환한다. 화면이 다시 조회하지 않아도 다른 사람의 표까지 최신이 된다. 비참여자는 404, 권한이 없는 참여자는 403, 다른 모임의 약속과 다른 약속의 후보는 404 다.
 
 ### 코드
 
-- `domain/schedule`: `Schedule`(한 모임의 후보 전체. 중복, 개수, 확정 상태 규칙), `ScheduleCandidate`. 도메인은 "오늘" 날짜를 인자로 받는다.
+- `domain/meetup`, `MeetupUseCase`, `MeetupRepository`, `MeetupService`: 약속. 이름 규칙은 모임과 함께 `domain/text/DisplayText` 를 쓴다.
+- `domain/schedule`: `Schedule`(한 약속의 후보 전체. 중복, 개수, 확정 상태 규칙), `ScheduleCandidate`. 도메인은 "오늘" 날짜를 인자로 받는다.
 - `application`: `ScheduleUseCase` 입력 포트, `ScheduleRepository` 출력 포트, `ScheduleService`. 변경 메서드는 ADR 0010 대로 `READ_COMMITTED` 에서 모임 행을 먼저 잠근다.
 - `GatheringService` 의 `lockAsOwner`, `lockAsParticipant`, `requireParticipant` 를 `application/service/GatheringAccess` 로 옮겨 두 서비스가 함께 쓴다. 동작은 바꾸지 않는다.
-- `GatheringService` 수정: `delete` 는 표와 후보를 참여자보다 먼저 지운다. `leave` 와 `removeParticipant` 는 그 회원의 표를 지운다.
+- `GatheringService` 수정: `delete` 는 표, 후보, 약속을 참여자보다 먼저 지운다. `leave` 와 `removeParticipant` 는 모든 약속에서 그 회원의 표를 지운다.
 - `adapter`: `input/web/schedule`, `output/persistence/schedule`. 기존 `gathering` 패키지의 형태를 따른다.
 - `SecurityConfig.kt` 의 CORS 허용 메서드에 `PUT` 을 추가한다. 지금은 없어서 브라우저 요청이 막힌다.
 - **주의:** `hibernate.jdbc.time_zone: UTC` 때문에 `LocalTime` 이 JVM 시간대만큼 밀릴 수 있다. 영속성 테스트를 먼저 써서 확인하고, 밀리면 매핑을 고친다.
@@ -61,6 +72,8 @@
 - README: 현재 상태, 일정 API 표, 다음 단계
 
 ## PR 2: 화면 (frontend)
+
+아래는 모임에 일정이 하나일 때의 구성이다. 약속 목록과 약속 화면에 맞게 다시 계획한다.
 
 모임 화면에서 설명과 초대 링크 사이에 "일정" 영역을 넣는다.
 

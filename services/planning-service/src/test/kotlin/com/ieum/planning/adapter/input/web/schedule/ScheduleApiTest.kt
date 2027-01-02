@@ -32,7 +32,8 @@ class ScheduleApiTest(
     private val stranger = newMemberId()
     private val date = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(7)
     private val gatheringPath = createGathering()
-    private val path = "$gatheringPath/schedule"
+    private val meetupPath = createMeetup()
+    private val path = "$meetupPath/schedule"
 
     @Test
     fun `후보를 올리고 투표하고 확정한다`() {
@@ -94,8 +95,11 @@ class ScheduleApiTest(
             """{"date":null}""",
             """{"date":"2027-02-30"}""",
             """{"date":"2020-01-01"}""",
+            """{"date":"DATET15:30:00Z"}""",
+            """{"date":"DATET10:00:00"}""",
             """{"date":"DATE","startTime":"25:00"}""",
             """{"date":"DATE","startTime":"19:00:30"}""",
+            """{"date":"DATE","startTime":"DATET19:00:00"}""",
         ],
     )
     fun `후보가 올바르지 않으면 400 이다`(body: String) {
@@ -202,6 +206,27 @@ class ScheduleApiTest(
         call(HttpMethod.GET, path, owner).andExpect {
             jsonPath("$.data.candidates[0].voterIds.length()") { value(0) }
         }
+    }
+
+    @RepeatedTest(5)
+    fun `약속 삭제와 후보 추가가 겹쳐도 오류 없이 약속이 지워진다`() {
+        val statuses = concurrently({ call(HttpMethod.DELETE, meetupPath, member) }, { propose("19:00") })
+
+        assertThat(statuses[0]).isEqualTo(204)
+        assertThat(statuses[1]).isIn(201, 404)
+        call(HttpMethod.GET, path, owner).andExpect {
+            status { isNotFound() }
+            jsonPath("$.error.message") { value("약속을 찾을 수 없습니다.") }
+        }
+    }
+
+    private fun createMeetup(): String {
+        val body =
+            call(HttpMethod.POST, "$gatheringPath/meetups", member, """{"name":"1월 산행"}""")
+                .andReturn()
+                .response
+                .contentAsString
+        return "$gatheringPath/meetups/${JsonPath.read<Number>(body, "$.data.id")}"
     }
 
     private fun createGathering(): String {
