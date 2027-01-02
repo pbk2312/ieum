@@ -5,6 +5,9 @@ on:
     branches: [main, dev]
   push:
     branches: [main, dev]
+  schedule:
+    # 코드가 그대로여도 새 취약점이 공개된다. 월요일 09:17 KST
+    - cron: "17 0 * * 1"
 
 permissions:
   contents: read
@@ -65,6 +68,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: 의존성 취약점 검사
+        run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm test
       - run: npm run build
@@ -81,6 +86,7 @@ jobs:
           cp .env.example .env
           infrastructure/scripts/generate-jwt-keys.sh
       - name: 전체 환경 실행
+        id: images
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Health 확인
         run: |
@@ -90,6 +96,24 @@ jobs:
             curl -fsS "http://localhost:${port}/actuator/health"
             echo
           done
+      - name: 이미지 취약점 검사 (member-service)
+        if: ${{ !cancelled() && steps.images.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ieum/member-service:local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
+      - name: 이미지 취약점 검사 (planning-service)
+        if: ${{ !cancelled() && steps.images.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ieum/planning-service:local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
       - name: 컨테이너 로그 출력
         if: failure()
         run: |
@@ -107,7 +131,7 @@ jobs:
           fetch-depth: 0
       - name: 저장소 규칙 검사
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || github.sha }}
         run: .claude/skills/ieum-check/check.sh --base "${BASE}"
 
   # 브랜치 보호의 필수 검사 이름이므로 바꾸면 ruleset 도 함께 바꿔야 한다
