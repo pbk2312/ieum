@@ -40,7 +40,8 @@ h2 {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
@@ -133,6 +134,11 @@ main:focus {
 
 .button.quiet {
   background: none;
+}
+
+.button.small {
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
 }
 
 .button.naver {
@@ -275,6 +281,14 @@ main:focus {
 
 /* 로그인한 뒤 */
 
+/* 긴 목록의 아래쪽에서 한 일의 결과도 보여야 한다 */
+.shell > .notice {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ground);
+}
+
 .profile {
   display: flex;
   align-items: center;
@@ -289,12 +303,12 @@ main:focus {
   font-weight: 600;
 }
 
-.profile img,
-.initial {
+.avatar {
   flex: none;
   width: 36px;
   height: 36px;
   border-radius: 50%;
+  background: var(--soft);
   object-fit: cover;
 }
 
@@ -388,9 +402,156 @@ main:focus {
   font-size: 17px;
 }
 
+.empty .button {
+  margin-top: var(--s5);
+}
+
 .empty .photo {
   height: 52dvh;
   border-radius: var(--radius-photo);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.page {
+  max-width: 800px;
+  margin-inline: auto;
+  padding: var(--s5) var(--gutter) var(--s7);
+}
+
+.page h1 {
+  font-size: clamp(28px, 3vw, 38px);
+}
+
+.page h1 + .muted {
+  margin-block: var(--s3) var(--s5);
+}
+
+.page h2 {
+  font-size: 20px;
+}
+
+.page section {
+  margin-top: var(--s6);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+}
+
+/* 글자만 있는 버튼의 글을 본문 끝에 맞춘다 */
+.actions {
+  display: flex;
+  margin-inline: calc(var(--s4) * -1);
+}
+
+.loading {
+  margin-top: var(--s5);
+  color: var(--muted);
+}
+
+.failed {
+  margin-top: var(--s5);
+}
+
+.failed .notice {
+  margin-bottom: var(--s4);
+  padding: 0;
+}
+
+.rows {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s5);
+}
+
+.gathering-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s1) var(--s4);
+  margin-inline: calc(var(--s4) * -1);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.row-name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.row-count,
+.row-description {
+  color: var(--muted);
+}
+
+.row-description {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description {
+  margin-top: var(--s4);
+  white-space: pre-wrap;
+}
+
+.invite-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+
+.invite-link input {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.invite-link .button {
+  min-height: 50px;
+}
+
+.participants {
+  display: grid;
+  gap: var(--s1);
+  margin-top: var(--s3);
+}
+
+.participant {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 52px;
+}
+
+.participant .muted {
+  flex: none;
+}
+
+.participant-name {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.participant .button {
+  margin-left: auto;
+  margin-right: calc(var(--s4) * -1);
+}
+
+@media (hover: hover) {
+  .gathering-row:hover {
+    background: var(--soft);
+  }
 }
 
 dialog {
@@ -429,7 +590,10 @@ dialog label {
   font-weight: 600;
 }
 
-dialog input {
+dialog input,
+dialog textarea,
+.invite-link input {
+  display: block;
   width: 100%;
   min-height: 50px;
   padding: var(--s2) var(--s4);
@@ -439,7 +603,16 @@ dialog input {
   caret-color: var(--accent);
 }
 
-dialog input[aria-invalid='true'] {
+dialog textarea {
+  resize: vertical;
+}
+
+dialog .help + label {
+  margin-top: var(--s4);
+}
+
+dialog input[aria-invalid='true'],
+dialog textarea[aria-invalid='true'] {
   border-color: var(--error);
 }
 

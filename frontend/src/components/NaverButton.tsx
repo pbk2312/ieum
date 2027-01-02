@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { LOGIN_URL } from '../api/auth'
+import { rememberReturnPath } from '../returnPath'
 
 export default function NaverButton() {
   const [leaving, setLeaving] = useState(false)
@@ -12,8 +13,12 @@ export default function NaverButton() {
   }, [])
 
   const leave = (event: MouseEvent) => {
-    if (leaving) event.preventDefault()
-    else if (!event.metaKey && !event.ctrlKey && !event.shiftKey) setLeaving(true)
+    if (leaving) {
+      event.preventDefault()
+      return
+    }
+    rememberReturnPath(location.pathname)
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey) setLeaving(true)
   }
 
   return (

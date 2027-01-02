@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { onSessionExpired } from './api/auth'
 import { fetchMe, type Member } from './api/members'
 import { errorMessage } from './api/response'
+import Shell from './components/Shell'
 import { loginErrorMessage } from './loginError'
+import Gathering from './pages/Gathering'
 import Home from './pages/Home'
+import Invite from './pages/Invite'
 import Landing from './pages/Landing'
-import { navigate, useRoute } from './route'
+import { takeReturnPath } from './returnPath'
+import { navigate, toRoute, usePathname } from './route'
 
 export default function App() {
-  const route = useRoute()
+  const pathname = usePathname()
+  const route = toRoute(pathname)
   // undefined 는 확인 중, null 은 로그아웃 상태다
   const [member, setMember] = useState<Member | null>()
   const [error, setError] = useState('')
-  const firstRoute = useRef(route)
+  const firstPathname = useRef(pathname)
 
   const check = useCallback(() => {
     fetchMe()
@@ -21,27 +27,45 @@ export default function App() {
 
   useEffect(check, [check])
 
+  useEffect(() => onSessionExpired(() => setMember(null)), [])
+
   const retry = () => {
     setError('')
     setMember(undefined)
     check()
   }
 
-  useEffect(() => {
-    if (member && route !== 'home') navigate('/', { replace: true })
-  }, [member, route])
+  const returning = route.name === 'callback'
+  const loggedIn = Boolean(member)
 
   useEffect(() => {
-    if (firstRoute.current === route) return
-    firstRoute.current = route
+    if (loggedIn && returning) navigate(takeReturnPath(), { replace: true })
+  }, [loggedIn, returning])
+
+  useEffect(() => {
+    if (firstPathname.current === pathname) return
+    firstPathname.current = pathname
     document.querySelector('main')?.focus({ preventScroll: true })
-  }, [route])
+  }, [pathname])
 
-  const returning = route === 'callback'
   const code = returning ? new URLSearchParams(location.search).get('error') : null
 
-  if (member) return <Home member={member} onChange={setMember} />
-  if (member === undefined && !error) {
+  if (member && !returning) {
+    return (
+      <Shell member={member} onChange={setMember}>
+        {(notify) =>
+          route.name === 'gathering' ? (
+            <Gathering key={route.id} id={route.id} member={member} notify={notify} />
+          ) : route.name === 'invite' ? (
+            <Invite key={route.code} code={route.code} notify={notify} />
+          ) : (
+            <Home notify={notify} />
+          )
+        }
+      </Shell>
+    )
+  }
+  if (member || (member === undefined && !error)) {
     return (
       <p className="checking" role="status">
         {returning && code === null ? '로그인하는 중입니다.' : '로그인 상태를 확인하는 중입니다.'}
@@ -51,6 +75,7 @@ export default function App() {
   return (
     <Landing
       failure={returning ? loginErrorMessage(code ?? 'login_failed') : null}
+      invited={route.name === 'invite'}
       error={error}
       onRetry={retry}
     />

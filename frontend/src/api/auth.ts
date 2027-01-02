@@ -1,6 +1,6 @@
-import { unwrap } from './response'
+import { expectOk, unwrap } from './response'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8081'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8081'
 
 export const LOGIN_URL = `${API_BASE_URL}/api/auth/oauth2/naver`
 
@@ -33,20 +33,29 @@ export function refresh(): Promise<string | null> {
 
 export function logout(): Promise<void> {
   return exclusively(async () => {
-    const response = await postAuth('logout')
-    if (!response.ok) await unwrap(response)
+    await expectOk(await postAuth('logout'))
     accessToken = null
   })
 }
 
-export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+const expiredListeners = new Set<() => void>()
+
+/** 다시 로그인해야 할 때 알림을 받는다. 반환한 함수를 부르면 그만 받는다. */
+export function onSessionExpired(listener: () => void): () => void {
+  expiredListeners.add(listener)
+  return () => expiredListeners.delete(listener)
+}
+
+export async function authFetch(path: string, init: RequestInit = {}, baseUrl = API_BASE_URL): Promise<Response> {
   const send = (token: string | null) => {
     const headers = new Headers(init.headers)
     if (token) headers.set('Authorization', `Bearer ${token}`)
-    return fetch(`${API_BASE_URL}${path}`, { ...init, headers })
+    return fetch(`${baseUrl}${path}`, { ...init, headers })
   }
   const response = await send(accessToken ?? (await refresh()))
   if (response.status !== 401) return response
   const renewed = await refresh()
-  return renewed ? send(renewed) : response
+  if (renewed) return send(renewed)
+  expiredListeners.forEach((listener) => listener())
+  return response
 }

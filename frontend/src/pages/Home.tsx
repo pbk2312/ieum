@@ -1,64 +1,70 @@
-import { useRef, useState } from 'react'
-import { logout } from '../api/auth'
-import type { Member } from '../api/members'
-import { errorMessage } from '../api/response'
+import { useState } from 'react'
+import { createGathering, fetchMyGatherings } from '../api/gatherings'
+import GatheringDialog from '../components/GatheringDialog'
 import Link from '../components/Link'
-import NicknameDialog from '../components/NicknameDialog'
-import Notice from '../components/Notice'
+import Pending from '../components/Pending'
 import Photo from '../components/Photo'
-import ProfileMenu from '../components/ProfileMenu'
+import type { Notify } from '../components/Shell'
+import { navigate } from '../route'
+import { useLoad } from '../useLoad'
 
-type Props = { member: Member; onChange: (member: Member | null) => void }
+export default function Home({ notify }: { notify: Notify }) {
+  const { data: gatherings, error, reload } = useLoad(fetchMyGatherings)
+  const [creating, setCreating] = useState(false)
 
-export default function Home({ member, onChange }: Props) {
-  const trigger = useRef<HTMLButtonElement>(null)
-  const [renaming, setRenaming] = useState(false)
-  const [notice, setNotice] = useState<{ message: string; tone: 'error' | 'done' } | null>(null)
-
-  const signOut = () => {
-    setNotice(null)
-    logout()
-      .then(() => onChange(null))
-      .catch((reason) => setNotice({ message: errorMessage(reason), tone: 'error' }))
-  }
+  const createButton = (
+    <button type="button" className="button primary" onClick={() => setCreating(true)}>
+      모임 만들기
+    </button>
+  )
 
   return (
-    <div className="home">
-      <header className="bar">
-        <Link className="logo" href="/">
-          이음
-        </Link>
-        <ProfileMenu
-          key={member.profileImage}
-          member={member}
-          triggerRef={trigger}
-          onRename={() => {
-            setNotice(null)
-            setRenaming(true)
-          }}
-          onSignOut={signOut}
-        />
-      </header>
-      {notice && <Notice {...notice} />}
-      <main className="empty" tabIndex={-1}>
-        <div>
-          <h1>아직 모임이 없어요.</h1>
-          <p>모임 만들기는 준비 중이에요. 열리면 이곳에서 함께 갈 곳을 고를 수 있어요.</p>
-        </div>
-        <Photo name="window-seat" alt="" sizes="(min-width: 960px) 45vw, 100vw" />
-      </main>
-      {renaming && (
-        <NicknameDialog
-          current={member.nickname}
-          returnFocus={trigger}
-          onClose={() => setRenaming(false)}
-          onSaved={(next) => {
-            onChange(next)
-            setNotice({ message: '닉네임을 바꿨습니다.', tone: 'done' })
-            setRenaming(false)
+    <>
+      {!gatherings ? (
+        <main className="page" tabIndex={-1}>
+          <h1>내 모임</h1>
+          <Pending loading="모임을 불러오는 중입니다." error={error} onRetry={reload} />
+        </main>
+      ) : gatherings.length === 0 ? (
+        <main className="empty" tabIndex={-1}>
+          <div>
+            <h1>아직 모임이 없어요.</h1>
+            <p>모임을 만들고 초대 링크로 함께할 사람을 불러 보세요.</p>
+            {createButton}
+          </div>
+          <Photo name="window-seat" alt="" sizes="(min-width: 960px) 45vw, 100vw" />
+        </main>
+      ) : (
+        <main className="page" tabIndex={-1}>
+          <div className="heading">
+            <h1>내 모임</h1>
+            {createButton}
+          </div>
+          <ul className="rows">
+            {gatherings.map(({ id, name, description, participantCount }) => (
+              <li key={id}>
+                <Link className="gathering-row" href={`/gatherings/${id}`}>
+                  <span className="row-name">{name}</span>
+                  <span className="row-count">{participantCount}명</span>
+                  {description && <span className="row-description">{description}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </main>
+      )}
+      {creating && (
+        <GatheringDialog
+          title="모임 만들기"
+          action="만들기"
+          save={createGathering}
+          onClose={() => setCreating(false)}
+          onSaved={({ id }) => {
+            navigate(`/gatherings/${id}`)
+            notify('모임을 만들었습니다. 초대 링크를 보내 보세요.')
           }}
         />
       )}
-    </div>
+    </>
   )
 }
