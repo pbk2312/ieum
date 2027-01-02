@@ -45,5 +45,8 @@
 - `services/planning-service/src/main/kotlin/com/ieum/planning/domain/schedule/**`
 - `services/planning-service/src/main/kotlin/com/ieum/planning/application/service/ScheduleService.kt`
 - `services/planning-service/src/main/kotlin/com/ieum/planning/application/service/GatheringAccess.kt`
+- `services/planning-service/src/main/kotlin/com/ieum/planning/application/service/GatheringService.kt`
+- `services/planning-service/src/main/kotlin/com/ieum/planning/adapter/input/web/meetup/**`
+- `services/planning-service/src/main/kotlin/com/ieum/planning/adapter/output/persistence/meetup/**`
 - `services/planning-service/src/main/kotlin/com/ieum/planning/adapter/input/web/schedule/**`
 - `services/planning-service/src/main/kotlin/com/ieum/planning/adapter/output/persistence/schedule/**`

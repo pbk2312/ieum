@@ -120,7 +120,7 @@ class ScheduleTest {
     }
 
     @Test
-    fun `이 모임에 없는 후보는 찾을 수 없다`() {
+    fun `이 약속에 없는 후보는 찾을 수 없다`() {
         val schedule = Schedule(listOf(candidate(1)))
 
         assertError(ErrorCode.NOT_FOUND) { schedule.requireCanVote(2) }

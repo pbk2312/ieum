@@ -1,8 +1,10 @@
 package com.ieum.planning.adapter.input.web.meetup
 
 import com.ieum.planning.accessToken
+import com.ieum.planning.domain.meetup.Meetup
 import com.ieum.planning.support.IntegrationTest
 import com.jayway.jsonpath.JsonPath
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -17,6 +19,8 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.request
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 
 @IntegrationTest
@@ -107,6 +111,22 @@ class MeetupApiTest(
         mockMvc.request(HttpMethod.valueOf(method), target).andExpect { status { isUnauthorized() } }
     }
 
+    @Test
+    fun `마지막 한 자리에 약속을 동시에 만들면 하나만 성공한다`() {
+        repeat(Meetup.MAX_PER_GATHERING - 1) { create("산행 $it") }
+
+        val statuses =
+            concurrently(
+                { call(HttpMethod.POST, path, owner, """{"name":"1월 산행"}""") },
+                { call(HttpMethod.POST, path, member, """{"name":"2월 산행"}""") },
+            )
+
+        assertThat(statuses).containsExactlyInAnyOrder(201, 409)
+        call(HttpMethod.GET, path, owner).andExpect {
+            jsonPath("$.data.length()") { value(Meetup.MAX_PER_GATHERING) }
+        }
+    }
+
     private fun createGathering(): String {
         val created = call(HttpMethod.POST, "/api/gatherings", owner, """{"name":"주말 등산"}""")
         val inviteCode = created.read<String>("$.data.inviteCode")
@@ -124,6 +144,19 @@ class MeetupApiTest(
 
     private fun <T> ResultActionsDsl.read(jsonPath: String): T =
         JsonPath.read(andReturn().response.contentAsString, jsonPath)
+
+    private fun concurrently(vararg requests: () -> ResultActionsDsl): List<Int> {
+        val barrier = CyclicBarrier(requests.size)
+        return Executors.newFixedThreadPool(requests.size).use { executor ->
+            requests
+                .map { request ->
+                    executor.submit<Int> {
+                        barrier.await()
+                        request().andReturn().response.status
+                    }
+                }.map { it.get() }
+        }
+    }
 
     private fun call(
         method: HttpMethod,

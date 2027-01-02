@@ -99,6 +99,7 @@ class ScheduleApiTest(
             """{"date":"DATET10:00:00"}""",
             """{"date":"DATE","startTime":"25:00"}""",
             """{"date":"DATE","startTime":"19:00:30"}""",
+            """{"date":"DATE","startTime":"DATET19:00:00"}""",
         ],
     )
     fun `후보가 올바르지 않으면 400 이다`(body: String) {
