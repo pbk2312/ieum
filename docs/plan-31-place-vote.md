@@ -60,7 +60,7 @@
 
 ### 코드
 - `domain/place`: `PlaceVote`(후보 전체의 규칙), `PlaceCandidate`, `MapLink`. 형태는 `domain/schedule` 을 따른다.
-- `MapLink`: `https` 이고 호스트가 `naver.me` 또는 `map.naver.com` 과 정확히 같아야 한다. 사용자 정보와 포트가 있으면 거부한다. 서버는 링크에 절대 접속하지 않는다. 구현할 때 네이버 지도 앱과 웹의 실제 공유 링크로 호스트 목록을 확인한다.
+- `MapLink`: `https` 이고 호스트가 `naver.me`, `map.naver.com`, `m.map.naver.com`, `m.place.naver.com` 중 하나와 정확히 같아야 한다. 뒤의 두 곳은 휴대폰 브라우저에서 지도를 열면 이동하는 주소다. 사용자 정보와 포트가 있으면 거부한다. 서버는 링크에 절대 접속하지 않는다.
 - `DisplayText`: `normalizeName` 의 길이 범위를 인자로 받게 한다. 기본값은 지금의 2~30자다. 이름과 메모에 같은 금지 문자 규칙을 쓴다.
 - `PlaceUseCase`, `PlaceRepository`, `PlaceService`: 변경 메서드는 `GatheringAccess` 로 모임 행을 먼저 잠근다(`READ_COMMITTED`, ADR 0010).
 - `adapter/input/web/place`, `adapter/output/persistence/place`: 기존 `schedule` 패키지의 형태를 따른다.
