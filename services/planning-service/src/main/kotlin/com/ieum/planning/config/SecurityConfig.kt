@@ -70,7 +70,7 @@ class SecurityConfig {
         val configuration =
             CorsConfiguration().apply {
                 allowedOrigins = listOf(properties.frontendOrigin)
-                allowedMethods = listOf("GET", "POST", "PATCH", "DELETE")
+                allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE")
                 allowedHeaders = listOf("Authorization", "Content-Type")
             }
         return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", configuration) }
