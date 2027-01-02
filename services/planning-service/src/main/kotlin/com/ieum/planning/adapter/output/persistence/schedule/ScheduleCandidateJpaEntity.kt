@@ -30,12 +30,19 @@ class ScheduleCandidateJpaEntity(
     val proposerId: Long,
     @Column(nullable = false, updatable = false)
     val createdAt: Instant,
-    var confirmedAt: Instant?,
+    confirmedAt: Instant?,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
         protected set
+
+    var confirmedAt: Instant? = confirmedAt
+        protected set
+
+    fun changeConfirmation(confirmedAt: Instant?) {
+        this.confirmedAt = confirmedAt
+    }
 
     fun toDomain(voterIds: List<Long>): ScheduleCandidate =
         ScheduleCandidate(

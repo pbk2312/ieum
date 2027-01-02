@@ -61,6 +61,34 @@ class ScheduleServiceTest {
     }
 
     @Test
+    fun `모임장은 다른 참여자가 올린 후보를 삭제할 수 있다`() {
+        val candidate = propose("19:00")
+
+        assertThat(service.removeCandidate(gatheringId, OWNER, candidate).candidates).isEmpty()
+    }
+
+    @Test
+    fun `확정한 뒤에는 투표를 취소하거나 후보를 삭제할 수 없다`() {
+        val candidate = propose("19:00")
+        service.vote(gatheringId, MEMBER, candidate)
+        service.confirm(gatheringId, OWNER, candidate)
+
+        assertError(ErrorCode.CONFLICT) { service.cancelVote(gatheringId, MEMBER, candidate) }
+        assertError(ErrorCode.CONFLICT) { service.removeCandidate(gatheringId, MEMBER, candidate) }
+        assertThat(service.get(gatheringId, MEMBER).voters()).containsExactly(listOf(MEMBER))
+    }
+
+    @Test
+    fun `한국 날짜로 지난 후보는 확정할 수 없다`() {
+        val candidate = propose("19:00")
+        val lastMoment = serviceAt("2027-01-16T14:59:59Z")
+        val nextDay = serviceAt("2027-01-16T15:00:00Z")
+
+        assertError(ErrorCode.CONFLICT) { nextDay.confirm(gatheringId, OWNER, candidate) }
+        assertThat(lastMoment.confirm(gatheringId, OWNER, candidate).confirmed?.id).isEqualTo(candidate)
+    }
+
+    @Test
     fun `나가거나 내보낸 회원의 표만 지우고 후보와 확정은 남긴다`() {
         val candidate = propose("19:00")
         listOf(OWNER, MEMBER, OTHER).forEach { service.vote(gatheringId, it, candidate) }
@@ -93,6 +121,9 @@ class ScheduleServiceTest {
         assertError(ErrorCode.NOT_FOUND) { service.removeCandidate(other, OWNER, candidate) }
         assertError(ErrorCode.NOT_FOUND) { service.confirm(other, OWNER, candidate) }
     }
+
+    private fun serviceAt(now: String) =
+        ScheduleService(access, schedules, Clock.fixed(Instant.parse(now), ZoneOffset.UTC))
 
     private fun createGathering(): Long {
         val gathering = gatheringService.create(OWNER, "주말 등산", null).gathering

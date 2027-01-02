@@ -54,7 +54,7 @@ class SchedulePersistenceAdapter(
     ) {
         val entity =
             checkNotNull(candidateRepository.findByIdOrNull(candidateId)) { "저장된 적 없는 후보 ID 입니다: $candidateId" }
-        entity.confirmedAt = confirmedAt
+        entity.changeConfirmation(confirmedAt)
         candidateRepository.saveAndFlush(entity)
     }
 

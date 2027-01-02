@@ -35,7 +35,7 @@ interface ScheduleUseCase {
         candidateId: Long,
     ): Schedule
 
-    /** 모임장만 할 수 있다. 확정하면 취소할 때까지 후보와 투표를 바꿀 수 없다. */
+    /** 모임장만 할 수 있다. 지난 날짜는 확정할 수 없다. 확정하면 취소할 때까지 후보와 투표를 바꿀 수 없다. */
     fun confirm(
         gatheringId: Long,
         memberId: Long,

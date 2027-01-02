@@ -94,6 +94,8 @@ class ScheduleApiTest(
             """{"date":null}""",
             """{"date":"2027-02-30"}""",
             """{"date":"2020-01-01"}""",
+            """{"date":"DATET15:30:00Z"}""",
+            """{"date":"DATET10:00:00"}""",
             """{"date":"DATE","startTime":"25:00"}""",
             """{"date":"DATE","startTime":"19:00:30"}""",
         ],

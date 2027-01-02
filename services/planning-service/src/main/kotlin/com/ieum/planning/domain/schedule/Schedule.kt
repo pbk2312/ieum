@@ -60,10 +60,17 @@ class Schedule(
         requireOpen()
     }
 
-    /** 이미 확정한 후보를 다시 확정하는 것은 허용한다. */
-    fun requireCanConfirm(candidateId: Long) {
-        candidate(candidateId)
-        if (confirmed?.id != candidateId) requireOpen()
+    /** 이미 확정한 후보를 다시 확정하는 것은 날짜가 지났어도 허용한다. */
+    fun requireCanConfirm(
+        candidateId: Long,
+        today: LocalDate,
+    ) {
+        val candidate = candidate(candidateId)
+        if (confirmed?.id == candidateId) return
+        requireOpen()
+        if (candidate.slot.date < today) {
+            throw BusinessException(ErrorCode.CONFLICT, "지난 날짜의 일정은 확정할 수 없습니다.")
+        }
     }
 
     private fun candidate(id: Long): ScheduleCandidate =

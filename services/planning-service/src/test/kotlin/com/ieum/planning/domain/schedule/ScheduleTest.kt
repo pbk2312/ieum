@@ -101,8 +101,22 @@ class ScheduleTest {
         assertError(ErrorCode.CONFLICT) { propose(schedule, slot(startTime = "10:00")) }
         assertError(ErrorCode.CONFLICT) { schedule.requireCanVote(2) }
         assertError(ErrorCode.CONFLICT) { schedule.requireCanRemove(2, MEMBER, isOwner = true) }
-        assertError(ErrorCode.CONFLICT) { schedule.requireCanConfirm(2) }
-        schedule.requireCanConfirm(1)
+        assertError(ErrorCode.CONFLICT) { schedule.requireCanConfirm(2, TODAY) }
+    }
+
+    @Test
+    fun `지난 날짜의 후보는 확정할 수 없다`() {
+        val schedule = Schedule(listOf(candidate(1)))
+
+        schedule.requireCanConfirm(1, ScheduleFixture.DATE)
+        assertError(ErrorCode.CONFLICT) { schedule.requireCanConfirm(1, ScheduleFixture.DATE.plusDays(1)) }
+    }
+
+    @Test
+    fun `이미 확정한 후보는 날짜가 지나도 다시 확정할 수 있다`() {
+        val schedule = Schedule(listOf(candidate(1, confirmedAt = ScheduleFixture.CREATED_AT)))
+
+        schedule.requireCanConfirm(1, ScheduleFixture.DATE.plusDays(1))
     }
 
     @Test
@@ -111,7 +125,7 @@ class ScheduleTest {
 
         assertError(ErrorCode.NOT_FOUND) { schedule.requireCanVote(2) }
         assertError(ErrorCode.NOT_FOUND) { schedule.requireCanRemove(2, MEMBER, isOwner = true) }
-        assertError(ErrorCode.NOT_FOUND) { schedule.requireCanConfirm(2) }
+        assertError(ErrorCode.NOT_FOUND) { schedule.requireCanConfirm(2, TODAY) }
     }
 
     private fun propose(

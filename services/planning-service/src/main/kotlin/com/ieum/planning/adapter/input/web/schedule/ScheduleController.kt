@@ -71,7 +71,7 @@ class ScheduleController(
         @PathVariable candidateId: Long,
     ): ApiResponse<ScheduleResponse> = respond(scheduleUseCase.cancelVote(gatheringId, jwt.memberId(), candidateId))
 
-    @Operation(summary = "일정 확정", description = "모임장만 할 수 있다. 취소할 때까지 후보와 투표를 바꿀 수 없다.")
+    @Operation(summary = "일정 확정", description = "모임장만 할 수 있다. 지난 날짜는 확정할 수 없다. 취소할 때까지 후보와 투표를 바꿀 수 없다.")
     @PutMapping("/confirmation")
     fun confirm(
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,

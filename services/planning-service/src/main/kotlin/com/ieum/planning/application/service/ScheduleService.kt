@@ -35,8 +35,7 @@ class ScheduleService(
         slot: ScheduleSlot,
     ): Schedule {
         gatheringAccess.lockAsParticipant(gatheringId, memberId)
-        val today = LocalDate.now(clock.withZone(SEOUL))
-        val candidate = scheduleRepository.find(gatheringId).propose(gatheringId, slot, memberId, today, now())
+        val candidate = scheduleRepository.find(gatheringId).propose(gatheringId, slot, memberId, today(), now())
         scheduleRepository.addCandidate(candidate)
         return scheduleRepository.find(gatheringId)
     }
@@ -85,7 +84,7 @@ class ScheduleService(
     ): Schedule {
         gatheringAccess.lockAsOwner(gatheringId, memberId)
         val schedule = scheduleRepository.find(gatheringId)
-        schedule.requireCanConfirm(candidateId)
+        schedule.requireCanConfirm(candidateId, today())
         if (schedule.confirmed != null) return schedule
         scheduleRepository.changeConfirmation(candidateId, now())
         return scheduleRepository.find(gatheringId)
@@ -102,6 +101,8 @@ class ScheduleService(
         scheduleRepository.changeConfirmation(confirmedId, null)
         return scheduleRepository.find(gatheringId)
     }
+
+    private fun today(): LocalDate = LocalDate.now(clock.withZone(SEOUL))
 
     // DB 의 DATETIME(6) 과 정밀도를 맞춘다
     private fun now(): Instant = clock.instant().truncatedTo(ChronoUnit.MICROS)
