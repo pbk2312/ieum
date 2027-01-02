@@ -1,3 +1,4 @@
+import type { Meetup } from './api/meetups'
 import type { ScheduleCandidate, ScheduleSlot } from './api/schedule'
 
 const WEEKDAYS = '일월화수목금토'
@@ -16,6 +17,17 @@ export function formatSlot({ date, startTime }: ScheduleSlot, today: string): st
   const [hour, minute] = startTime.split(':')
   return `${dateText} ${Number(hour) < 12 ? '오전' : '오후'} ${Number(hour) % 12 || 12}:${minute}`
 }
+
+export const meetupStatus = (
+  { confirmed, candidateCount }: Pick<Meetup, 'confirmed' | 'candidateCount'>,
+  today: string,
+): string => {
+  if (confirmed) return formatSlot(confirmed, today)
+  return candidateCount === 0 ? '후보 없음' : `투표 중 · 후보 ${candidateCount}개`
+}
+
+/** 지난 날짜의 후보는 서버가 확정해 주지 않는다. */
+export const isPast = (date: string, today: string): boolean => date < today
 
 /** 후보로 올릴 수 있는 마지막 날짜다. */
 export function lastDate(today: string): string {

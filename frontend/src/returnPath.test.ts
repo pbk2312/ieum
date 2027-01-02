@@ -15,7 +15,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-test.each([INVITE, '/gatherings/12'])('%s 에서 로그인하면 한 번만 그 화면으로 돌아온다', (path) => {
+test.each([INVITE, '/gatherings/12', '/gatherings/12/meetups/7'])('%s 에서 로그인하면 한 번만 그 화면으로 돌아온다', (path) => {
   rememberReturnPath(path)
 
   expect(takeReturnPath()).toBe(path)

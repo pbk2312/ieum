@@ -17,19 +17,19 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-const BASE = 'http://localhost:8082/api/gatherings/3/schedule'
+const BASE = 'http://localhost:8082/api/gatherings/3/meetups/7/schedule'
 
 test('일정 요청의 주소, 메서드, 본문', async () => {
   const api = await import('./schedule')
 
-  expect(await api.fetchSchedule(3)).toEqual(schedule)
-  await api.proposeCandidate(3, { date: '2027-01-16', startTime: '19:00' })
-  await api.proposeCandidate(3, { date: '2027-01-17', startTime: null })
-  await api.removeCandidate(3, 5)
-  await api.changeVote(3, 5, true)
-  await api.changeVote(3, 5, false)
-  await api.confirmSchedule(3, 5)
-  await api.cancelConfirmation(3)
+  expect(await api.fetchSchedule(3, 7)).toEqual(schedule)
+  await api.proposeCandidate(3, 7, { date: '2027-01-16', startTime: '19:00' })
+  await api.proposeCandidate(3, 7, { date: '2027-01-17', startTime: null })
+  await api.removeCandidate(3, 7, 5)
+  await api.changeVote(3, 7, 5, true)
+  await api.changeVote(3, 7, 5, false)
+  await api.confirmSchedule(3, 7, 5)
+  await api.cancelConfirmation(3, 7)
 
   expect(fetchMock.mock.calls.slice(1).map(([url, init]) => [init?.method, url, init?.body])).toEqual([
     ['GET', BASE, undefined],

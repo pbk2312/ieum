@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dateProblem, formatSlot, lastDate, seoulToday, withPendingVotes } from './schedule'
+import { dateProblem, formatSlot, isPast, lastDate, meetupStatus, seoulToday, withPendingVotes } from './schedule'
 
 test.each([
   ['19:00', '1월 16일 (토) 오후 7:00'],
@@ -35,6 +35,19 @@ test.each(['2027-01-01', '2028-01-03', '12027-01-02'])('날짜 %s 는 올릴 수
 
 test('날짜를 비우면 올릴 수 없다', () => {
   expect(dateProblem('', '2027-01-02')).toBe('날짜를 선택하세요.')
+})
+
+test('어제까지가 지난 날짜다', () => {
+  expect(isPast('2027-01-01', '2027-01-02')).toBe(true)
+  expect(isPast('2027-01-02', '2027-01-02')).toBe(false)
+})
+
+test.each([
+  [null, 0, '후보 없음'],
+  [null, 3, '투표 중 · 후보 3개'],
+  [{ date: '2027-01-16', startTime: '19:00' }, 3, '1월 16일 (토) 오후 7:00'],
+])('약속 목록의 상태 표시 %#', (confirmed, candidateCount, expected) => {
+  expect(meetupStatus({ confirmed, candidateCount }, '2027-01-02')).toBe(expected)
 })
 
 test('저장 중인 내 표만 미리 반영한다', () => {

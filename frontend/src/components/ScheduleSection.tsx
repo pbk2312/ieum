@@ -9,7 +9,7 @@ import {
   removeCandidate,
   type ScheduleCandidate,
 } from '../api/schedule'
-import { formatSlot, seoulToday, withPendingVotes } from '../schedule'
+import { formatSlot, isPast, seoulToday, withPendingVotes } from '../schedule'
 import type { useSchedule } from '../useSchedule'
 import ConfirmDialog, { type Confirmation } from './ConfirmDialog'
 import Pending from './Pending'
@@ -19,13 +19,14 @@ import VoterNames from './VoterNames'
 
 type Props = {
   gatheringId: number
+  meetupId: number
   schedule: ReturnType<typeof useSchedule>
   member: Member
   isOwner: boolean
   notify: Notify
 }
 
-export default function ScheduleSection({ gatheringId, schedule, member, isOwner, notify }: Props) {
+export default function ScheduleSection({ gatheringId, meetupId, schedule, member, isOwner, notify }: Props) {
   const { data, error, reload, pending, change, vote } = schedule
   const [proposing, setProposing] = useState(false)
   const [confirming, setConfirming] = useState<Confirmation | null>(null)
@@ -35,7 +36,7 @@ export default function ScheduleSection({ gatheringId, schedule, member, isOwner
   const confirmed = candidates.find(({ id }) => id === data?.confirmedCandidateId)
 
   const toggle = (candidateId: number, voted: boolean) => {
-    vote(candidateId, voted, () => changeVote(gatheringId, candidateId, voted)).catch((reason) =>
+    vote(candidateId, voted, () => changeVote(gatheringId, meetupId, candidateId, voted)).catch((reason) =>
       notify(errorMessage(reason), 'error'),
     )
   }
@@ -47,7 +48,7 @@ export default function ScheduleSection({ gatheringId, schedule, member, isOwner
       action: '확정',
       busyAction: '확정하는 중',
       run: async () => {
-        await change(() => confirmSchedule(gatheringId, candidate.id))
+        await change(() => confirmSchedule(gatheringId, meetupId, candidate.id))
         notify('일정을 확정했습니다.')
       },
     })
@@ -59,7 +60,7 @@ export default function ScheduleSection({ gatheringId, schedule, member, isOwner
       action: '삭제',
       busyAction: '삭제하는 중',
       run: async () => {
-        await change(() => removeCandidate(gatheringId, candidate.id))
+        await change(() => removeCandidate(gatheringId, meetupId, candidate.id))
         notify('후보 일정을 삭제했습니다.')
       },
     })
@@ -71,7 +72,7 @@ export default function ScheduleSection({ gatheringId, schedule, member, isOwner
       action: '확정 취소',
       busyAction: '취소하는 중',
       run: async () => {
-        await change(() => cancelConfirmation(gatheringId))
+        await change(() => cancelConfirmation(gatheringId, meetupId))
         notify('확정을 취소했습니다. 다시 투표할 수 있습니다.')
       },
     })
@@ -109,6 +110,7 @@ export default function ScheduleSection({ gatheringId, schedule, member, isOwner
           <ul className="candidates">
             {candidates.map((candidate) => {
               const { id, proposerId, voterIds } = candidate
+              const past = isPast(candidate.date, today)
               const slot = formatSlot(candidate, today)
               return (
                 <li key={id} className="candidate">
@@ -121,10 +123,11 @@ export default function ScheduleSection({ gatheringId, schedule, member, isOwner
                     />
                     <span className="candidate-slot">{slot}</span>
                     <span className="muted">{voterIds.length}명</span>
+                    {past && <span className="muted">지난 날짜</span>}
                   </label>
                   {(isOwner || proposerId === member.id) && (
                     <div className="candidate-actions">
-                      {isOwner && (
+                      {isOwner && !past && (
                         <button
                           type="button"
                           className="button quiet small"
@@ -153,7 +156,7 @@ export default function ScheduleSection({ gatheringId, schedule, member, isOwner
       )}
       {proposing && (
         <ScheduleCandidateDialog
-          save={(slot) => change(() => proposeCandidate(gatheringId, slot))}
+          save={(slot) => change(() => proposeCandidate(gatheringId, meetupId, slot))}
           onSaved={() => {
             setProposing(false)
             notify('후보 일정을 올렸습니다.')

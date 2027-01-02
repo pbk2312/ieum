@@ -471,7 +471,7 @@ main:focus {
   margin-top: var(--s5);
 }
 
-.gathering-row {
+.row-link {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--s1) var(--s4);
@@ -487,6 +487,7 @@ main:focus {
 }
 
 .row-count,
+.row-status,
 .row-description {
   color: var(--muted);
 }
@@ -496,6 +497,21 @@ main:focus {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .row-status {
+    grid-column: 1 / -1;
+  }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: none;
 }
 
 .description {
@@ -627,8 +643,12 @@ main:focus {
 }
 
 @media (hover: hover) {
-  .gathering-row:hover {
+  .row-link:hover {
     background: var(--soft);
+  }
+
+  .back:hover {
+    color: var(--text);
   }
 }
 
