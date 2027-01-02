@@ -17,11 +17,9 @@ export default function VoterNames({ voterIds, me }: Props) {
         (member) => member.nickname,
         () => UNKNOWN_NICKNAME,
       )
-      return [id, nickname] as const
+      if (active) setFetched((current) => new Map(current).set(id, nickname))
     }
-    void Promise.all(otherIds.split(',').map(Number).map(load)).then((entries) => {
-      if (active) setFetched(new Map(entries))
-    })
+    for (const id of otherIds.split(',')) void load(Number(id))
     return () => {
       active = false
     }
@@ -29,9 +27,10 @@ export default function VoterNames({ voterIds, me }: Props) {
 
   if (voterIds.length === 0) return null
 
-  const names = voterIds.map((id) => (id === me.id ? me.nickname : fetched.get(id)))
-  if (names.includes(undefined)) return <p className="voters">투표한 사람을 불러오는 중</p>
+  const known = voterIds.map((id) => (id === me.id ? me.nickname : fetched.get(id)))
+  if (known.every((name) => name === undefined)) return <p className="voters">투표한 사람을 불러오는 중</p>
 
+  const names = known.map((name) => name ?? '불러오는 중')
   const first = names.slice(0, SHOWN).join(', ')
   if (names.length <= SHOWN) return <p className="voters">{first}</p>
   return (

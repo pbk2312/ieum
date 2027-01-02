@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { fetchGathering } from '../api/gatherings'
 import { deleteMeetup, fetchMeetups, renameMeetup } from '../api/meetups'
 import type { Member } from '../api/members'
-import { ApiError, isNotFound } from '../api/response'
+import { isNotFound } from '../api/response'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../components/Link'
 import MeetupDialog from '../components/MeetupDialog'
@@ -10,7 +10,7 @@ import Missing, { MissingGathering } from '../components/Missing'
 import Pending from '../components/Pending'
 import ScheduleSection from '../components/ScheduleSection'
 import type { Notify } from '../components/Shell'
-import { isOwnedBy } from '../gathering'
+import { isOwnedBy, meetupActions } from '../gathering'
 import { navigate } from '../route'
 import { useLoad } from '../useLoad'
 import { useSchedule } from '../useSchedule'
@@ -29,6 +29,11 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
+  // 일정의 404 만으로는 약속과 모임 중 무엇이 없어졌는지 알 수 없다
+  useEffect(() => {
+    if (isNotFound(schedule.error)) void reload()
+  }, [schedule.error, reload])
+
   if (!data) {
     return isNotFound(error) ? (
       <MissingGathering />
@@ -42,7 +47,7 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
   const { gathering, meetup } = data
   const gatheringPath = `/gatherings/${gatheringId}`
 
-  if (!meetup || isNotFound(schedule.error)) {
+  if (!meetup) {
     return (
       <Missing
         title="약속을 찾을 수 없습니다."
@@ -54,17 +59,10 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
   }
 
   const isOwner = isOwnedBy(gathering, member.id)
-  const canEdit = isOwner || meetup.creatorId === member.id
-  const canDelete = canEdit && schedule.data?.confirmedCandidateId === null
+  const can = meetupActions(meetup, { isOwner, memberId: member.id }, schedule.data)
 
   const remove = async () => {
-    try {
-      await deleteMeetup(gatheringId, id)
-    } catch (reason) {
-      // 그사이 다른 사람이 확정했거나 삭제했을 수 있다
-      if (reason instanceof ApiError) await schedule.reload()
-      throw reason
-    }
+    await schedule.run(() => deleteMeetup(gatheringId, id))
     navigate(gatheringPath)
     notify('약속을 삭제했습니다.')
   }
@@ -76,12 +74,12 @@ export default function Meetup({ gatheringId, id, member, notify }: Props) {
       </Link>
       <div className="heading">
         <h1>{meetup.name}</h1>
-        {canEdit && (
+        {can.rename && (
           <div className="actions">
             <button type="button" className="button quiet small" onClick={() => setRenaming(true)}>
               이름 변경
             </button>
-            {canDelete && (
+            {can.remove && (
               <button type="button" className="button quiet small" onClick={() => setDeleting(true)}>
                 삭제
               </button>

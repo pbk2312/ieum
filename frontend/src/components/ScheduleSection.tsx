@@ -99,7 +99,15 @@ export default function ScheduleSection({ gatheringId, meetupId, schedule, membe
         <Pending loading="일정을 불러오는 중입니다." error={error} onRetry={reload} />
       ) : confirmed ? (
         <>
-          <p className="confirmed">{formatSlot(confirmed, today)}에 만나요.</p>
+          <p className="confirmed">
+            {isPast(confirmed.date, today) ? (
+              <>
+                {formatSlot(confirmed, today)} <span className="muted">지난 날짜</span>
+              </>
+            ) : (
+              `${formatSlot(confirmed, today)}에 만나요.`
+            )}
+          </p>
           <VoterNames voterIds={confirmed.voterIds} me={member} />
         </>
       ) : candidates.length === 0 ? (
