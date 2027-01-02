@@ -61,9 +61,10 @@ class SecurityConfigTest(
         mockMvc.get(path).andExpect { status { isOk() } }
     }
 
-    @Test
-    fun `프론트엔드 Origin 의 사전 요청을 허용한다`() {
-        preflight("https://ieum.example.com").andExpect {
+    @ParameterizedTest
+    @ValueSource(strings = ["GET", "POST", "PUT", "PATCH", "DELETE"])
+    fun `프론트엔드 Origin 의 사전 요청을 허용한다`(method: String) {
+        preflight("https://ieum.example.com", method).andExpect {
             status { isOk() }
             header { string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://ieum.example.com") }
             header { doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS) }
@@ -96,12 +97,14 @@ class SecurityConfigTest(
             }
     }
 
-    private fun preflight(origin: String) =
-        mockMvc.options(PROTECTED_PATH) {
-            header(HttpHeaders.ORIGIN, origin)
-            header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
-            header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "Authorization")
-        }
+    private fun preflight(
+        origin: String,
+        method: String = "POST",
+    ) = mockMvc.options(PROTECTED_PATH) {
+        header(HttpHeaders.ORIGIN, origin)
+        header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method)
+        header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "Authorization")
+    }
 
     private companion object {
         const val PROTECTED_PATH = "/api/not-registered"

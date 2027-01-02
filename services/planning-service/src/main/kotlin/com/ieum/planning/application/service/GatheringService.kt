@@ -9,6 +9,8 @@ import com.ieum.planning.application.port.input.JoinGatheringUseCase
 import com.ieum.planning.application.port.input.ManageGatheringUseCase
 import com.ieum.planning.application.port.output.GatheringParticipantRepository
 import com.ieum.planning.application.port.output.GatheringRepository
+import com.ieum.planning.application.port.output.MeetupRepository
+import com.ieum.planning.application.port.output.ScheduleRepository
 import com.ieum.planning.domain.exception.BusinessException
 import com.ieum.planning.domain.exception.ErrorCode
 import com.ieum.planning.domain.gathering.Gathering
@@ -29,6 +31,9 @@ import java.time.temporal.ChronoUnit
 class GatheringService(
     private val gatheringRepository: GatheringRepository,
     private val participantRepository: GatheringParticipantRepository,
+    private val meetupRepository: MeetupRepository,
+    private val scheduleRepository: ScheduleRepository,
+    private val gatheringAccess: GatheringAccess,
     private val clock: Clock,
 ) : CreateGatheringUseCase,
     GetGatheringUseCase,
@@ -58,8 +63,8 @@ class GatheringService(
         gatheringId: Long,
         memberId: Long,
     ): GatheringDetail {
-        val gathering = gatheringRepository.findById(gatheringId) ?: throw gatheringNotFound()
-        requireParticipant(gatheringId, memberId)
+        val gathering = gatheringRepository.findById(gatheringId) ?: throw gatheringAccess.gatheringNotFound()
+        gatheringAccess.requireParticipant(gatheringId, memberId)
         return detailOf(gathering)
     }
 
@@ -70,7 +75,7 @@ class GatheringService(
         name: String?,
         description: String?,
     ): GatheringDetail {
-        val gathering = lockAsOwner(gatheringId, memberId)
+        val gathering = gatheringAccess.lockAsOwner(gatheringId, memberId)
         gathering.changeDetails(name, description, now())
         return detailOf(gatheringRepository.save(gathering))
     }
@@ -80,7 +85,9 @@ class GatheringService(
         gatheringId: Long,
         memberId: Long,
     ) {
-        lockAsOwner(gatheringId, memberId)
+        gatheringAccess.lockAsOwner(gatheringId, memberId)
+        scheduleRepository.removeAll(gatheringId)
+        meetupRepository.removeAll(gatheringId)
         participantRepository.removeAll(gatheringId)
         gatheringRepository.delete(gatheringId)
     }
@@ -90,7 +97,7 @@ class GatheringService(
         gatheringId: Long,
         memberId: Long,
     ): InviteCode {
-        val gathering = lockAsOwner(gatheringId, memberId)
+        val gathering = gatheringAccess.lockAsOwner(gatheringId, memberId)
         gathering.reissueInviteCode(now())
         return gatheringRepository.save(gathering).inviteCode
     }
@@ -101,11 +108,12 @@ class GatheringService(
         memberId: Long,
         targetMemberId: Long,
     ) {
-        val gathering = lockAsOwner(gatheringId, memberId)
+        val gathering = gatheringAccess.lockAsOwner(gatheringId, memberId)
         gathering.requireCanLeave(targetMemberId)
         if (!participantRepository.exists(gatheringId, targetMemberId)) {
             throw BusinessException(ErrorCode.NOT_FOUND, "참여자를 찾을 수 없습니다.")
         }
+        scheduleRepository.removeVotes(gatheringId, targetMemberId)
         participantRepository.remove(gatheringId, targetMemberId)
         gathering.reissueInviteCode(now())
         gatheringRepository.save(gathering)
@@ -147,38 +155,15 @@ class GatheringService(
         gatheringId: Long,
         memberId: Long,
     ) {
-        lockAsParticipant(gatheringId, memberId).requireCanLeave(memberId)
+        gatheringAccess.lockAsParticipant(gatheringId, memberId).requireCanLeave(memberId)
+        scheduleRepository.removeVotes(gatheringId, memberId)
         participantRepository.remove(gatheringId, memberId)
-    }
-
-    private fun lockAsOwner(
-        gatheringId: Long,
-        memberId: Long,
-    ): Gathering = lockAsParticipant(gatheringId, memberId).apply { requireOwner(memberId) }
-
-    private fun lockAsParticipant(
-        gatheringId: Long,
-        memberId: Long,
-    ): Gathering {
-        val gathering = gatheringRepository.findByIdForUpdate(gatheringId) ?: throw gatheringNotFound()
-        requireParticipant(gatheringId, memberId)
-        return gathering
-    }
-
-    private fun requireParticipant(
-        gatheringId: Long,
-        memberId: Long,
-    ) {
-        if (!participantRepository.exists(gatheringId, memberId)) throw gatheringNotFound()
     }
 
     private fun detailOf(gathering: Gathering): GatheringDetail =
         GatheringDetail(gathering, participantRepository.findAll(gathering.savedId()))
 
     private fun Gathering.savedId(): Long = requireNotNull(id) { "저장한 모임에 ID 가 없습니다." }
-
-    // 참여하지 않은 회원이 모임의 존재를 구분할 수 없도록 두 경우의 응답이 같아야 한다
-    private fun gatheringNotFound() = BusinessException(ErrorCode.NOT_FOUND, "모임을 찾을 수 없습니다.")
 
     private fun inviteNotFound() = BusinessException(ErrorCode.NOT_FOUND, "초대 링크가 올바르지 않거나 만료됐습니다.")
 
