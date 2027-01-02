@@ -64,7 +64,7 @@ export default function ScheduleCandidateDialog({ save, onSaved, onClose }: Prop
       <p id="candidate-date-help" className={dateError ? 'help error' : 'help'} aria-live="polite">
         {dateError ?? '오늘부터 1년 안에서 고르세요.'}
       </p>
-      <label htmlFor="candidate-time">시작 시간 (선택)</label>
+      <label htmlFor="candidate-time">만남 시간 (선택)</label>
       <input
         ref={time}
         id="candidate-time"
