@@ -78,3 +78,18 @@ test.each([403, 404, 409])('%i 면 일정을 다시 불러온 뒤 실패를 알�
   ).rejects.toThrow('거절')
   expect(reload).toHaveBeenCalledOnce()
 })
+
+test('약속 삭제처럼 일정을 돌려주지 않는 요청도 차례를 지킨다', async () => {
+  const { queue } = setup()
+  const first = deferred()
+  const remove = vi.fn(async () => {})
+
+  const voting = queue.vote(1, true, () => first.promise)
+  const removing = queue.run(remove)
+  await Promise.resolve()
+  expect(remove).not.toHaveBeenCalled()
+
+  first.resolve(schedule(1))
+  await Promise.all([voting, removing])
+  expect(remove).toHaveBeenCalledOnce()
+})

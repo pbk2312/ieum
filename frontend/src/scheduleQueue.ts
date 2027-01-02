@@ -15,10 +15,10 @@ export function createScheduleQueue({ onSaved, onPending, reload }: Events) {
   const pending = new Map<number, boolean>()
   let last: Promise<unknown> = Promise.resolve()
 
-  const change = (send: () => Promise<Schedule>): Promise<void> => {
+  const run = <T>(send: () => Promise<T>): Promise<T> => {
     const result = last.then(async () => {
       try {
-        onSaved(await send())
+        return await send()
       } catch (reason) {
         if (isOutdated(reason)) await reload()
         throw reason
@@ -27,6 +27,8 @@ export function createScheduleQueue({ onSaved, onPending, reload }: Events) {
     last = result.catch(() => {})
     return result
   }
+
+  const change = (send: () => Promise<Schedule>): Promise<void> => run(async () => onSaved(await send()))
 
   const vote = async (candidateId: number, voted: boolean, send: () => Promise<Schedule>): Promise<void> => {
     if (pending.has(candidateId)) return
@@ -40,5 +42,5 @@ export function createScheduleQueue({ onSaved, onPending, reload }: Events) {
     }
   }
 
-  return { change, vote }
+  return { run, change, vote }
 }

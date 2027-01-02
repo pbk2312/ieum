@@ -610,7 +610,6 @@ main:focus {
   }
 
   .candidate-actions {
-    order: 1;
     margin-left: calc(20px + var(--s3) - var(--s4));
   }
 }
