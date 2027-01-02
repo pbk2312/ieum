@@ -57,6 +57,7 @@ export default function GatheringDialog({
       <input
         id="gathering-name"
         value={name}
+        placeholder="예: 주말 등산 모임"
         autoComplete="off"
         aria-invalid={nameError !== null}
         aria-describedby="gathering-name-help"

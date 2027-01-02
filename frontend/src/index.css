@@ -700,6 +700,11 @@ dialog textarea,
   caret-color: var(--accent);
 }
 
+dialog input::placeholder {
+  color: #757575;
+  opacity: 1;
+}
+
 dialog textarea {
   resize: vertical;
 }

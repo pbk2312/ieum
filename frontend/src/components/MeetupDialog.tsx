@@ -48,6 +48,7 @@ export default function MeetupDialog({ title, action, initial = '', save, onSave
       <input
         id="meetup-name"
         value={name}
+        placeholder="예: 1월 정기 산행"
         autoComplete="off"
         aria-invalid={nameError !== null}
         aria-describedby="meetup-name-help"
